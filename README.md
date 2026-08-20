@@ -1,4 +1,4 @@
-# Distributed Job Scheduler
+# Cronix: Distributed Job Scheduler
 
 A fault-tolerant, multi-tenant distributed job scheduler written in Go. A scheduler service accepts jobs over gRPC, persists them in PostgreSQL, and dispatches them to a pool of workers using lease-based ownership. It supports recurring (cron) schedules, automatic retries with exponential backoff, high availability through leader election, and per-tenant isolation and rate limiting.
 
