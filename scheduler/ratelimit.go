@@ -127,6 +127,10 @@ func tenantFromRequest(ctx context.Context, req interface{}) string {
 		if r.TenantId != "" {
 			return r.TenantId
 		}
+	case *pb.ReplayJobRequest:
+		if r.TenantId != "" {
+			return r.TenantId
+		}
 	case *pb.CreateScheduleRequest:
 		if r.TenantId != "" {
 			return r.TenantId

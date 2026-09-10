@@ -18,6 +18,7 @@ var clientRPCs = map[string]bool{
 	"/scheduler.SchedulerService/GetJob":          true,
 	"/scheduler.SchedulerService/CancelJob":       true,
 	"/scheduler.SchedulerService/ListJobs":        true,
+	"/scheduler.SchedulerService/ReplayJob":       true,
 	"/scheduler.SchedulerService/CreateSchedule":  true,
 	"/scheduler.SchedulerService/ListSchedules":   true,
 	"/scheduler.SchedulerService/ToggleSchedule":  true,

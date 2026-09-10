@@ -166,79 +166,123 @@ func (s *JobStore) MarkJobRunning(ctx context.Context, jobID, workerID string, l
 	return s.recordTransition(ctx, jobID, models.JobStatusDispatched, models.JobStatusRunning, workerID, "job started")
 }
 
-// CompleteJob marks a job as SUCCEEDED — validates lease version first
-func (s *JobStore) CompleteJob(ctx context.Context, jobID, workerID string, leaseVersion int) error {
+// CompleteJob marks a job as SUCCEEDED — validates lease version first.
+// Returns the updated job so callers can observe lifecycle timestamps without an extra query.
+func (s *JobStore) CompleteJob(ctx context.Context, jobID, workerID string, leaseVersion int, startedAt *time.Time) (*models.Job, error) {
 	query := `
 		UPDATE jobs SET
 			status       = 'SUCCEEDED',
-			started_at   = COALESCE(started_at, NOW()),
+			started_at   = COALESCE($4::timestamptz, started_at, NOW()),
 			completed_at = NOW()
-		WHERE id             = $1
+		WHERE id              = $1
 		  AND assigned_worker = $2
 		  AND lease_version   = $3
-		  AND status IN ('RUNNING', 'DISPATCHED')`
+		  AND status IN ('RUNNING', 'DISPATCHED')
+		RETURNING
+			id, request_id, tenant_id, status, priority,
+			payload, max_retries, retry_count, last_error,
+			assigned_worker, lease_id, lease_expires_at,
+			lease_version, run_timeout_ms, retry_after,
+			created_at, updated_at, dispatched_at,
+			started_at, completed_at`
 
-	result, err := s.db.Pool.Exec(ctx, query, jobID, workerID, leaseVersion)
+	job, err := scanJob(s.db.Pool.QueryRow(ctx, query, jobID, workerID, leaseVersion, startedAt))
+	if err == pgx.ErrNoRows {
+		return nil, fmt.Errorf("stale lease: job %s rejected completion from worker %s", jobID, workerID)
+	}
 	if err != nil {
-		return fmt.Errorf("failed to complete job: %w", err)
-	}
-	if result.RowsAffected() == 0 {
-		return fmt.Errorf("stale lease: job %s rejected completion from worker %s", jobID, workerID)
+		return nil, fmt.Errorf("failed to complete job: %w", err)
 	}
 
-	return s.recordTransition(ctx, jobID, models.JobStatusRunning, models.JobStatusSucceeded, workerID, "job completed")
+	if err := s.recordTransition(ctx, jobID, models.JobStatusRunning, models.JobStatusSucceeded, workerID, "job completed"); err != nil {
+		return nil, err
+	}
+
+	return job, nil
 }
 
-// FailJob marks a job as FAILED and schedules retry with exponential backoff if attempts remain
-func (s *JobStore) FailJob(ctx context.Context, jobID, workerID, reason string, leaseVersion int, retryBaseDelay, retryMaxDelay time.Duration) error {
+// FailJob marks a job as FAILED and schedules retry with exponential backoff if attempts remain.
+// Returns the updated job so callers can inspect the resulting status (PENDING vs DEAD_LETTER) and timestamps.
+func (s *JobStore) FailJob(ctx context.Context, jobID, workerID, reason string, leaseVersion int, retryBaseDelay, retryMaxDelay time.Duration, startedAt *time.Time) (*models.Job, error) {
 	query := `
 		UPDATE jobs SET
 			status      = CASE
 				WHEN retry_count + 1 >= max_retries THEN 'DEAD_LETTER'
 				ELSE 'PENDING'
 			END,
-			retry_count     = retry_count + 1,
-			last_error      = $4,
-			assigned_worker = NULL,
-			lease_id        = NULL,
+			retry_count      = retry_count + 1,
+			last_error       = $4,
+			assigned_worker  = NULL,
+			lease_id         = NULL,
 			lease_expires_at = NULL,
-			retry_after     = CASE
+			started_at       = COALESCE($6::timestamptz, started_at, NOW()),
+			retry_after      = CASE
 				WHEN retry_count + 1 >= max_retries THEN NULL
 				ELSE NOW() + $5::interval
 			END
-		WHERE id             = $1
+		WHERE id              = $1
 		  AND assigned_worker = $2
 		  AND lease_version   = $3
 		  AND status IN ('RUNNING', 'DISPATCHED')
-		RETURNING status, retry_count`
+		RETURNING
+			id, request_id, tenant_id, status, priority,
+			payload, max_retries, retry_count, last_error,
+			assigned_worker, lease_id, lease_expires_at,
+			lease_version, run_timeout_ms, retry_after,
+			created_at, updated_at, dispatched_at,
+			started_at, completed_at`
 
-	// Pre-compute backoff based on current retry_count (before increment).
-	// We fetch the current retry_count first via the RETURNING clause,
-	// but we need the delay for the SQL. Use a separate query to get retry_count,
-	// or compute optimistically. We'll read retry_count first.
+	// Read current retry_count first to compute exponential backoff with jitter.
 	var currentRetry int
 	err := s.db.Pool.QueryRow(ctx,
 		`SELECT retry_count FROM jobs WHERE id = $1`, jobID,
 	).Scan(&currentRetry)
 	if err != nil {
-		return fmt.Errorf("failed to read retry count: %w", err)
+		return nil, fmt.Errorf("failed to read retry count: %w", err)
 	}
 
 	backoff := retry.CalculateBackoff(currentRetry, retryBaseDelay, retryMaxDelay)
 	backoffInterval := fmt.Sprintf("%d seconds", int(backoff.Seconds()))
 
-	var newStatus models.JobStatus
-	var retryCount int
-	err = s.db.Pool.QueryRow(ctx, query, jobID, workerID, leaseVersion, reason, backoffInterval).
-		Scan(&newStatus, &retryCount)
+	job, err := scanJob(s.db.Pool.QueryRow(ctx, query, jobID, workerID, leaseVersion, reason, backoffInterval, startedAt))
 	if err == pgx.ErrNoRows {
-		return fmt.Errorf("stale lease: job %s rejected failure from worker %s", jobID, workerID)
+		return nil, fmt.Errorf("stale lease: job %s rejected failure from worker %s", jobID, workerID)
 	}
 	if err != nil {
-		return fmt.Errorf("failed to fail job: %w", err)
+		return nil, fmt.Errorf("failed to fail job: %w", err)
 	}
 
-	return s.recordTransition(ctx, jobID, models.JobStatusRunning, newStatus, workerID, reason)
+	if err := s.recordTransition(ctx, jobID, models.JobStatusRunning, job.Status, workerID, reason); err != nil {
+		return nil, err
+	}
+
+	return job, nil
+}
+
+// ReleaseJobToPending immediately returns a DISPATCHED job to PENDING when
+// worker dispatch fails or is rejected, avoiding a wait for lease expiry.
+func (s *JobStore) ReleaseJobToPending(ctx context.Context, jobID, workerID string, leaseVersion int, reason string) error {
+	query := `
+		UPDATE jobs SET
+			status           = 'PENDING',
+			assigned_worker  = NULL,
+			lease_id         = NULL,
+			lease_expires_at = NULL,
+			dispatched_at    = NULL
+		WHERE id              = $1
+		  AND assigned_worker = $2
+		  AND lease_version   = $3
+		  AND status          = 'DISPATCHED'`
+
+	result, err := s.db.Pool.Exec(ctx, query, jobID, workerID, leaseVersion)
+	if err != nil {
+		return fmt.Errorf("failed to release job to pending: %w", err)
+	}
+	if result.RowsAffected() == 0 {
+		return nil // already transitioned
+	}
+
+	return s.recordTransition(ctx, jobID, models.JobStatusDispatched, models.JobStatusPending, workerID, reason)
 }
 
 // ReclaimExpiredJobs finds jobs with expired leases and resets them to PENDING
@@ -292,6 +336,100 @@ func (s *JobStore) CancelJob(ctx context.Context, jobID, tenantID string) error 
 	}
 
 	return s.recordTransition(ctx, jobID, "", models.JobStatusCancelled, "", "cancelled by client")
+}
+
+// ReplayJob atomically resets a DEAD_LETTER job back to PENDING for re-execution.
+func (s *JobStore) ReplayJob(ctx context.Context, jobID, tenantID string) (*models.Job, error) {
+	query := `
+		UPDATE jobs SET
+			status           = 'PENDING',
+			retry_count      = 0,
+			last_error       = NULL,
+			assigned_worker  = NULL,
+			lease_id         = NULL,
+			lease_expires_at = NULL,
+			retry_after      = NULL,
+			dispatched_at    = NULL,
+			started_at       = NULL,
+			completed_at     = NULL
+		WHERE id        = $1
+		  AND tenant_id = $2
+		  AND status    = 'DEAD_LETTER'
+		RETURNING
+			id, request_id, tenant_id, status, priority,
+			payload, max_retries, retry_count, last_error,
+			assigned_worker, lease_id, lease_expires_at,
+			lease_version, run_timeout_ms, retry_after,
+			created_at, updated_at, dispatched_at,
+			started_at, completed_at`
+
+	job, err := scanJob(s.db.Pool.QueryRow(ctx, query, jobID, tenantID))
+	if err == pgx.ErrNoRows {
+		return nil, fmt.Errorf("job %s not found in DEAD_LETTER state for tenant %s", jobID, tenantID)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("failed to replay job: %w", err)
+	}
+
+	if err := s.recordTransition(ctx, job.ID, models.JobStatusDeadLetter, models.JobStatusPending, "", "replayed from dead-letter queue"); err != nil {
+		return nil, err
+	}
+
+	return job, nil
+}
+
+// ReplayDeadLetterJobs resets up to limit DEAD_LETTER jobs for a tenant back to PENDING.
+func (s *JobStore) ReplayDeadLetterJobs(ctx context.Context, tenantID string, limit int) ([]string, error) {
+	if limit <= 0 {
+		limit = 100
+	}
+	query := `
+		UPDATE jobs SET
+			status           = 'PENDING',
+			retry_count      = 0,
+			last_error       = NULL,
+			assigned_worker  = NULL,
+			lease_id         = NULL,
+			lease_expires_at = NULL,
+			retry_after      = NULL,
+			dispatched_at    = NULL,
+			started_at       = NULL,
+			completed_at     = NULL
+		WHERE id IN (
+			SELECT id FROM jobs
+			WHERE tenant_id = $1
+			  AND status    = 'DEAD_LETTER'
+			ORDER BY updated_at ASC
+			LIMIT $2
+			FOR UPDATE SKIP LOCKED
+		)
+		RETURNING id`
+
+	rows, err := s.db.Pool.Query(ctx, query, tenantID, limit)
+	if err != nil {
+		return nil, fmt.Errorf("failed to replay dead-letter jobs: %w", err)
+	}
+	defer rows.Close()
+
+	var replayed []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		replayed = append(replayed, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	for _, id := range replayed {
+		if err := s.recordTransition(ctx, id, models.JobStatusDeadLetter, models.JobStatusPending, "", "replayed from dead-letter queue (batch)"); err != nil {
+			return replayed, err
+		}
+	}
+
+	return replayed, nil
 }
 
 // ListJobs returns jobs for a tenant with optional status filter

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net"
 	"os"
 	"strings"
 	"time"
@@ -25,6 +26,7 @@ Commands:
   status            Check job status
   list              List jobs
   cancel            Cancel a job
+  replay            Replay a dead-lettered job (or --all for a tenant)
   autopsy           View autopsy report for a dead-lettered job
   autopsy-list      List recent autopsy reports
   schedule-create   Create a recurring schedule
@@ -60,6 +62,8 @@ Examples:
   client status --job-id <uuid>
   client list --tenant default
   client cancel --job-id <uuid>
+  client replay --job-id <uuid> --tenant default
+  client replay --all --tenant default
   client schedule-create --name "hourly" --cron "0 * * * *" --payload '{"type":"shell","command":"echo tick"}'
   client schedule-list --tenant default
   client schedule-pause --id <uuid> --tenant default
@@ -74,10 +78,14 @@ func main() {
 		os.Exit(1)
 	}
 
-	schedulerAddr := os.Getenv("SCHEDULER_ADDR")
-	if schedulerAddr == "" {
-		schedulerAddr = "localhost:50051"
+	rawAddrs := os.Getenv("SCHEDULER_ADDRS")
+	if rawAddrs == "" {
+		rawAddrs = os.Getenv("SCHEDULER_ADDR")
 	}
+	if rawAddrs == "" {
+		rawAddrs = "localhost:50051"
+	}
+	schedulerAddr := pickHealthyAddr(rawAddrs)
 
 	apiToken := os.Getenv("API_TOKEN")
 	if apiToken == "" {
@@ -125,6 +133,8 @@ func main() {
 		cmdList(ctx, client, os.Args[2:])
 	case "cancel":
 		cmdCancel(ctx, client, os.Args[2:])
+	case "replay":
+		cmdReplay(ctx, client, os.Args[2:])
 	case "autopsy":
 		cmdAutopsy(ctx, client, os.Args[2:])
 	case "autopsy-list":
@@ -154,6 +164,40 @@ func parseFlag(args []string, flag string, def string) string {
 		}
 	}
 	return def
+}
+
+func hasFlag(args []string, flag string) bool {
+	for _, arg := range args {
+		if arg == flag {
+			return true
+		}
+	}
+	return false
+}
+
+// pickHealthyAddr selects the first TCP-reachable address from a comma-separated list,
+// falling back to the first address if none respond immediately.
+func pickHealthyAddr(raw string) string {
+	var addrs []string
+	for _, part := range strings.Split(raw, ",") {
+		if trimmed := strings.TrimSpace(part); trimmed != "" {
+			addrs = append(addrs, trimmed)
+		}
+	}
+	if len(addrs) == 0 {
+		return "localhost:50051"
+	}
+	if len(addrs) == 1 {
+		return addrs[0]
+	}
+	for _, addr := range addrs {
+		conn, err := net.DialTimeout("tcp", addr, 1500*time.Millisecond)
+		if err == nil {
+			conn.Close()
+			return addr
+		}
+	}
+	return addrs[0]
 }
 
 func cmdSubmit(ctx context.Context, client pb.SchedulerServiceClient, args []string) {
@@ -276,6 +320,42 @@ func cmdCancel(ctx context.Context, client pb.SchedulerServiceClient, args []str
 	}
 }
 
+func cmdReplay(ctx context.Context, client pb.SchedulerServiceClient, args []string) {
+	jobID := parseFlag(args, "--job-id", "")
+	tenant := parseFlag(args, "--tenant", "default")
+	replayAll := hasFlag(args, "--all")
+	limitStr := parseFlag(args, "--limit", "100")
+
+	var limit int32
+	fmt.Sscanf(limitStr, "%d", &limit)
+
+	if !replayAll && jobID == "" {
+		fmt.Fprintln(os.Stderr, "Error: provide --job-id <uuid> or --all")
+		os.Exit(1)
+	}
+
+	resp, err := client.ReplayJob(ctx, &pb.ReplayJobRequest{
+		JobId:     jobID,
+		TenantId:  tenant,
+		ReplayAll: replayAll,
+		Limit:     limit,
+	})
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Replay failed: %v\n", err)
+		os.Exit(1)
+	}
+
+	if !resp.Success {
+		fmt.Printf("Replay rejected: %s\n", resp.Message)
+		os.Exit(1)
+	}
+
+	fmt.Printf("Replayed %d job(s) back to PENDING (%s)\n", resp.Count, resp.Message)
+	for _, id := range resp.ReplayedJobIds {
+		fmt.Printf("  - %s\n", id)
+	}
+}
+
 func cmdDemo(ctx context.Context, client pb.SchedulerServiceClient) {
 	fmt.Println("=== Distributed Scheduler Demo ===")
 	fmt.Println()
@@ -349,6 +429,7 @@ func cmdDemo(ctx context.Context, client pb.SchedulerServiceClient) {
 
 	// Final summary
 	fmt.Println("\n=== Final Results ===")
+	var deadLetterID string
 	for _, id := range jobIDs {
 		resp, err := client.GetJob(ctx, &pb.GetJobRequest{JobId: id})
 		if err != nil || !resp.Found {
@@ -361,7 +442,36 @@ func cmdDemo(ctx context.Context, client pb.SchedulerServiceClient) {
 			line += fmt.Sprintf("  error=%s", job.LastError)
 		}
 		fmt.Println(line)
+		if job.Status == "DEAD_LETTER" {
+			deadLetterID = job.Id
+		}
 	}
+
+	// Showcase Dead-Letter Autopsy & DLQ Replay if a job hit DEAD_LETTER
+	if deadLetterID != "" {
+		fmt.Printf("\n=== Dead-Letter Forensics & Replay (%s) ===\n", deadLetterID)
+		time.Sleep(500 * time.Millisecond) // allow async autopsy generation to finish
+		if autopsyResp, err := client.GetAutopsy(ctx, &pb.GetAutopsyRequest{
+			JobId:    deadLetterID,
+			TenantId: "default",
+		}); err == nil && autopsyResp.Found {
+			var parsed struct {
+				ProbableCause string `json:"probable_cause"`
+				TotalAttempts int    `json:"total_attempts"`
+			}
+			if json.Unmarshal([]byte(autopsyResp.ReportJson), &parsed) == nil {
+				fmt.Printf("  Autopsy probable cause: %s (attempts=%d)\n", parsed.ProbableCause, parsed.TotalAttempts)
+			}
+		}
+
+		if replayResp, err := client.ReplayJob(ctx, &pb.ReplayJobRequest{
+			JobId:    deadLetterID,
+			TenantId: "default",
+		}); err == nil && replayResp.Success {
+			fmt.Printf("  DLQ Replay: %s -> PENDING (%s)\n", deadLetterID, replayResp.Message)
+		}
+	}
+
 	fmt.Println("\nDemo complete!")
 }
 

@@ -36,13 +36,17 @@ type LeaderElector struct {
 }
 
 // NewLeaderElector creates a new leader elector.
+// pollInterval controls how often leadership is polled/verified (defaults to 5s if <= 0).
 // onPromote is called (once) when this instance acquires leadership.
 // onDemote is called (once) when leadership is lost.
-func NewLeaderElector(pool *pgxpool.Pool, log *zap.Logger, onPromote, onDemote func()) *LeaderElector {
+func NewLeaderElector(pool *pgxpool.Pool, log *zap.Logger, pollInterval time.Duration, onPromote, onDemote func()) *LeaderElector {
+	if pollInterval <= 0 {
+		pollInterval = 5 * time.Second
+	}
 	return &LeaderElector{
 		pool:         pool,
 		log:          log,
-		pollInterval: 5 * time.Second,
+		pollInterval: pollInterval,
 		onPromote:    onPromote,
 		onDemote:     onDemote,
 	}
@@ -59,6 +63,9 @@ func (le *LeaderElector) Run(ctx context.Context) {
 		zap.Int64("lock_id", advisoryLockID),
 		zap.Duration("poll_interval", le.pollInterval),
 	)
+
+	// Attempt immediate acquisition on startup so the first node promotes without waiting a full poll interval.
+	le.tryAcquireLock(ctx)
 
 	ticker := time.NewTicker(le.pollInterval)
 	defer ticker.Stop()

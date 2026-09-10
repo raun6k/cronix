@@ -22,20 +22,24 @@ const (
 )
 
 type Job struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	RequestId     string                 `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	TenantId      string                 `protobuf:"bytes,3,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
-	Status        string                 `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
-	Priority      string                 `protobuf:"bytes,5,opt,name=priority,proto3" json:"priority,omitempty"`
-	Payload       string                 `protobuf:"bytes,6,opt,name=payload,proto3" json:"payload,omitempty"`
-	MaxRetries    int32                  `protobuf:"varint,7,opt,name=max_retries,json=maxRetries,proto3" json:"max_retries,omitempty"`
-	RetryCount    int32                  `protobuf:"varint,8,opt,name=retry_count,json=retryCount,proto3" json:"retry_count,omitempty"`
-	LastError     string                 `protobuf:"bytes,9,opt,name=last_error,json=lastError,proto3" json:"last_error,omitempty"`
-	LeaseVersion  int32                  `protobuf:"varint,10,opt,name=lease_version,json=leaseVersion,proto3" json:"lease_version,omitempty"`
-	RunTimeoutMs  int64                  `protobuf:"varint,11,opt,name=run_timeout_ms,json=runTimeoutMs,proto3" json:"run_timeout_ms,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Id             string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	RequestId      string                 `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	TenantId       string                 `protobuf:"bytes,3,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	Status         string                 `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
+	Priority       string                 `protobuf:"bytes,5,opt,name=priority,proto3" json:"priority,omitempty"`
+	Payload        string                 `protobuf:"bytes,6,opt,name=payload,proto3" json:"payload,omitempty"`
+	MaxRetries     int32                  `protobuf:"varint,7,opt,name=max_retries,json=maxRetries,proto3" json:"max_retries,omitempty"`
+	RetryCount     int32                  `protobuf:"varint,8,opt,name=retry_count,json=retryCount,proto3" json:"retry_count,omitempty"`
+	LastError      string                 `protobuf:"bytes,9,opt,name=last_error,json=lastError,proto3" json:"last_error,omitempty"`
+	LeaseVersion   int32                  `protobuf:"varint,10,opt,name=lease_version,json=leaseVersion,proto3" json:"lease_version,omitempty"`
+	RunTimeoutMs   int64                  `protobuf:"varint,11,opt,name=run_timeout_ms,json=runTimeoutMs,proto3" json:"run_timeout_ms,omitempty"`
+	CreatedAtMs    int64                  `protobuf:"varint,12,opt,name=created_at_ms,json=createdAtMs,proto3" json:"created_at_ms,omitempty"`
+	DispatchedAtMs int64                  `protobuf:"varint,13,opt,name=dispatched_at_ms,json=dispatchedAtMs,proto3" json:"dispatched_at_ms,omitempty"`
+	StartedAtMs    int64                  `protobuf:"varint,14,opt,name=started_at_ms,json=startedAtMs,proto3" json:"started_at_ms,omitempty"`
+	CompletedAtMs  int64                  `protobuf:"varint,15,opt,name=completed_at_ms,json=completedAtMs,proto3" json:"completed_at_ms,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Job) Reset() {
@@ -141,6 +145,34 @@ func (x *Job) GetLeaseVersion() int32 {
 func (x *Job) GetRunTimeoutMs() int64 {
 	if x != nil {
 		return x.RunTimeoutMs
+	}
+	return 0
+}
+
+func (x *Job) GetCreatedAtMs() int64 {
+	if x != nil {
+		return x.CreatedAtMs
+	}
+	return 0
+}
+
+func (x *Job) GetDispatchedAtMs() int64 {
+	if x != nil {
+		return x.DispatchedAtMs
+	}
+	return 0
+}
+
+func (x *Job) GetStartedAtMs() int64 {
+	if x != nil {
+		return x.StartedAtMs
+	}
+	return 0
+}
+
+func (x *Job) GetCompletedAtMs() int64 {
+	if x != nil {
+		return x.CompletedAtMs
 	}
 	return 0
 }
@@ -460,6 +492,7 @@ type JobResultRequest struct {
 	LeaseVersion  int32                  `protobuf:"varint,3,opt,name=lease_version,json=leaseVersion,proto3" json:"lease_version,omitempty"`
 	Success       bool                   `protobuf:"varint,4,opt,name=success,proto3" json:"success,omitempty"`
 	ErrorMessage  string                 `protobuf:"bytes,5,opt,name=error_message,json=errorMessage,proto3" json:"error_message,omitempty"`
+	StartedAtMs   int64                  `protobuf:"varint,6,opt,name=started_at_ms,json=startedAtMs,proto3" json:"started_at_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -527,6 +560,13 @@ func (x *JobResultRequest) GetErrorMessage() string {
 		return x.ErrorMessage
 	}
 	return ""
+}
+
+func (x *JobResultRequest) GetStartedAtMs() int64 {
+	if x != nil {
+		return x.StartedAtMs
+	}
+	return 0
 }
 
 type JobResultResponse struct {
@@ -1277,6 +1317,142 @@ func (x *CancelJobClientResponse) GetMessage() string {
 	return ""
 }
 
+type ReplayJobRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	JobId         string                 `protobuf:"bytes,1,opt,name=job_id,json=jobId,proto3" json:"job_id,omitempty"` // required unless replay_all is true
+	TenantId      string                 `protobuf:"bytes,2,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	ReplayAll     bool                   `protobuf:"varint,3,opt,name=replay_all,json=replayAll,proto3" json:"replay_all,omitempty"` // replay all DEAD_LETTER jobs for tenant_id (up to limit)
+	Limit         int32                  `protobuf:"varint,4,opt,name=limit,proto3" json:"limit,omitempty"`                          // max jobs to replay when replay_all is true (default 100)
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReplayJobRequest) Reset() {
+	*x = ReplayJobRequest{}
+	mi := &file_proto_scheduler_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReplayJobRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReplayJobRequest) ProtoMessage() {}
+
+func (x *ReplayJobRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_scheduler_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReplayJobRequest.ProtoReflect.Descriptor instead.
+func (*ReplayJobRequest) Descriptor() ([]byte, []int) {
+	return file_proto_scheduler_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *ReplayJobRequest) GetJobId() string {
+	if x != nil {
+		return x.JobId
+	}
+	return ""
+}
+
+func (x *ReplayJobRequest) GetTenantId() string {
+	if x != nil {
+		return x.TenantId
+	}
+	return ""
+}
+
+func (x *ReplayJobRequest) GetReplayAll() bool {
+	if x != nil {
+		return x.ReplayAll
+	}
+	return false
+}
+
+func (x *ReplayJobRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type ReplayJobResponse struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Success        bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	ReplayedJobIds []string               `protobuf:"bytes,2,rep,name=replayed_job_ids,json=replayedJobIds,proto3" json:"replayed_job_ids,omitempty"`
+	Count          int32                  `protobuf:"varint,3,opt,name=count,proto3" json:"count,omitempty"`
+	Message        string                 `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ReplayJobResponse) Reset() {
+	*x = ReplayJobResponse{}
+	mi := &file_proto_scheduler_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReplayJobResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReplayJobResponse) ProtoMessage() {}
+
+func (x *ReplayJobResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_scheduler_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReplayJobResponse.ProtoReflect.Descriptor instead.
+func (*ReplayJobResponse) Descriptor() ([]byte, []int) {
+	return file_proto_scheduler_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *ReplayJobResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+func (x *ReplayJobResponse) GetReplayedJobIds() []string {
+	if x != nil {
+		return x.ReplayedJobIds
+	}
+	return nil
+}
+
+func (x *ReplayJobResponse) GetCount() int32 {
+	if x != nil {
+		return x.Count
+	}
+	return 0
+}
+
+func (x *ReplayJobResponse) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
 type ListJobsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	TenantId      string                 `protobuf:"bytes,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
@@ -1289,7 +1465,7 @@ type ListJobsRequest struct {
 
 func (x *ListJobsRequest) Reset() {
 	*x = ListJobsRequest{}
-	mi := &file_proto_scheduler_proto_msgTypes[20]
+	mi := &file_proto_scheduler_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1301,7 +1477,7 @@ func (x *ListJobsRequest) String() string {
 func (*ListJobsRequest) ProtoMessage() {}
 
 func (x *ListJobsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_scheduler_proto_msgTypes[20]
+	mi := &file_proto_scheduler_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1314,7 +1490,7 @@ func (x *ListJobsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListJobsRequest.ProtoReflect.Descriptor instead.
 func (*ListJobsRequest) Descriptor() ([]byte, []int) {
-	return file_proto_scheduler_proto_rawDescGZIP(), []int{20}
+	return file_proto_scheduler_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ListJobsRequest) GetTenantId() string {
@@ -1356,7 +1532,7 @@ type ListJobsResponse struct {
 
 func (x *ListJobsResponse) Reset() {
 	*x = ListJobsResponse{}
-	mi := &file_proto_scheduler_proto_msgTypes[21]
+	mi := &file_proto_scheduler_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1368,7 +1544,7 @@ func (x *ListJobsResponse) String() string {
 func (*ListJobsResponse) ProtoMessage() {}
 
 func (x *ListJobsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_scheduler_proto_msgTypes[21]
+	mi := &file_proto_scheduler_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1381,7 +1557,7 @@ func (x *ListJobsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListJobsResponse.ProtoReflect.Descriptor instead.
 func (*ListJobsResponse) Descriptor() ([]byte, []int) {
-	return file_proto_scheduler_proto_rawDescGZIP(), []int{21}
+	return file_proto_scheduler_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ListJobsResponse) GetJobs() []*Job {
@@ -1425,7 +1601,7 @@ type Schedule struct {
 
 func (x *Schedule) Reset() {
 	*x = Schedule{}
-	mi := &file_proto_scheduler_proto_msgTypes[22]
+	mi := &file_proto_scheduler_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1437,7 +1613,7 @@ func (x *Schedule) String() string {
 func (*Schedule) ProtoMessage() {}
 
 func (x *Schedule) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_scheduler_proto_msgTypes[22]
+	mi := &file_proto_scheduler_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1450,7 +1626,7 @@ func (x *Schedule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Schedule.ProtoReflect.Descriptor instead.
 func (*Schedule) Descriptor() ([]byte, []int) {
-	return file_proto_scheduler_proto_rawDescGZIP(), []int{22}
+	return file_proto_scheduler_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *Schedule) GetId() string {
@@ -1553,7 +1729,7 @@ type CreateScheduleRequest struct {
 
 func (x *CreateScheduleRequest) Reset() {
 	*x = CreateScheduleRequest{}
-	mi := &file_proto_scheduler_proto_msgTypes[23]
+	mi := &file_proto_scheduler_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1565,7 +1741,7 @@ func (x *CreateScheduleRequest) String() string {
 func (*CreateScheduleRequest) ProtoMessage() {}
 
 func (x *CreateScheduleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_scheduler_proto_msgTypes[23]
+	mi := &file_proto_scheduler_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1578,7 +1754,7 @@ func (x *CreateScheduleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateScheduleRequest.ProtoReflect.Descriptor instead.
 func (*CreateScheduleRequest) Descriptor() ([]byte, []int) {
-	return file_proto_scheduler_proto_rawDescGZIP(), []int{23}
+	return file_proto_scheduler_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *CreateScheduleRequest) GetTenantId() string {
@@ -1649,7 +1825,7 @@ type CreateScheduleResponse struct {
 
 func (x *CreateScheduleResponse) Reset() {
 	*x = CreateScheduleResponse{}
-	mi := &file_proto_scheduler_proto_msgTypes[24]
+	mi := &file_proto_scheduler_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1661,7 +1837,7 @@ func (x *CreateScheduleResponse) String() string {
 func (*CreateScheduleResponse) ProtoMessage() {}
 
 func (x *CreateScheduleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_scheduler_proto_msgTypes[24]
+	mi := &file_proto_scheduler_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1674,7 +1850,7 @@ func (x *CreateScheduleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateScheduleResponse.ProtoReflect.Descriptor instead.
 func (*CreateScheduleResponse) Descriptor() ([]byte, []int) {
-	return file_proto_scheduler_proto_rawDescGZIP(), []int{24}
+	return file_proto_scheduler_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *CreateScheduleResponse) GetSuccess() bool {
@@ -1714,7 +1890,7 @@ type ListSchedulesRequest struct {
 
 func (x *ListSchedulesRequest) Reset() {
 	*x = ListSchedulesRequest{}
-	mi := &file_proto_scheduler_proto_msgTypes[25]
+	mi := &file_proto_scheduler_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1726,7 +1902,7 @@ func (x *ListSchedulesRequest) String() string {
 func (*ListSchedulesRequest) ProtoMessage() {}
 
 func (x *ListSchedulesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_scheduler_proto_msgTypes[25]
+	mi := &file_proto_scheduler_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1739,7 +1915,7 @@ func (x *ListSchedulesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSchedulesRequest.ProtoReflect.Descriptor instead.
 func (*ListSchedulesRequest) Descriptor() ([]byte, []int) {
-	return file_proto_scheduler_proto_rawDescGZIP(), []int{25}
+	return file_proto_scheduler_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ListSchedulesRequest) GetTenantId() string {
@@ -1759,7 +1935,7 @@ type ListSchedulesResponse struct {
 
 func (x *ListSchedulesResponse) Reset() {
 	*x = ListSchedulesResponse{}
-	mi := &file_proto_scheduler_proto_msgTypes[26]
+	mi := &file_proto_scheduler_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1771,7 +1947,7 @@ func (x *ListSchedulesResponse) String() string {
 func (*ListSchedulesResponse) ProtoMessage() {}
 
 func (x *ListSchedulesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_scheduler_proto_msgTypes[26]
+	mi := &file_proto_scheduler_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1784,7 +1960,7 @@ func (x *ListSchedulesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSchedulesResponse.ProtoReflect.Descriptor instead.
 func (*ListSchedulesResponse) Descriptor() ([]byte, []int) {
-	return file_proto_scheduler_proto_rawDescGZIP(), []int{26}
+	return file_proto_scheduler_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ListSchedulesResponse) GetSchedules() []*Schedule {
@@ -1812,7 +1988,7 @@ type ToggleScheduleRequest struct {
 
 func (x *ToggleScheduleRequest) Reset() {
 	*x = ToggleScheduleRequest{}
-	mi := &file_proto_scheduler_proto_msgTypes[27]
+	mi := &file_proto_scheduler_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1824,7 +2000,7 @@ func (x *ToggleScheduleRequest) String() string {
 func (*ToggleScheduleRequest) ProtoMessage() {}
 
 func (x *ToggleScheduleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_scheduler_proto_msgTypes[27]
+	mi := &file_proto_scheduler_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1837,7 +2013,7 @@ func (x *ToggleScheduleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToggleScheduleRequest.ProtoReflect.Descriptor instead.
 func (*ToggleScheduleRequest) Descriptor() ([]byte, []int) {
-	return file_proto_scheduler_proto_rawDescGZIP(), []int{27}
+	return file_proto_scheduler_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ToggleScheduleRequest) GetScheduleId() string {
@@ -1871,7 +2047,7 @@ type ToggleScheduleResponse struct {
 
 func (x *ToggleScheduleResponse) Reset() {
 	*x = ToggleScheduleResponse{}
-	mi := &file_proto_scheduler_proto_msgTypes[28]
+	mi := &file_proto_scheduler_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1883,7 +2059,7 @@ func (x *ToggleScheduleResponse) String() string {
 func (*ToggleScheduleResponse) ProtoMessage() {}
 
 func (x *ToggleScheduleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_scheduler_proto_msgTypes[28]
+	mi := &file_proto_scheduler_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1896,7 +2072,7 @@ func (x *ToggleScheduleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToggleScheduleResponse.ProtoReflect.Descriptor instead.
 func (*ToggleScheduleResponse) Descriptor() ([]byte, []int) {
-	return file_proto_scheduler_proto_rawDescGZIP(), []int{28}
+	return file_proto_scheduler_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ToggleScheduleResponse) GetSuccess() bool {
@@ -1923,7 +2099,7 @@ type DeleteScheduleRequest struct {
 
 func (x *DeleteScheduleRequest) Reset() {
 	*x = DeleteScheduleRequest{}
-	mi := &file_proto_scheduler_proto_msgTypes[29]
+	mi := &file_proto_scheduler_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1935,7 +2111,7 @@ func (x *DeleteScheduleRequest) String() string {
 func (*DeleteScheduleRequest) ProtoMessage() {}
 
 func (x *DeleteScheduleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_scheduler_proto_msgTypes[29]
+	mi := &file_proto_scheduler_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1948,7 +2124,7 @@ func (x *DeleteScheduleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteScheduleRequest.ProtoReflect.Descriptor instead.
 func (*DeleteScheduleRequest) Descriptor() ([]byte, []int) {
-	return file_proto_scheduler_proto_rawDescGZIP(), []int{29}
+	return file_proto_scheduler_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *DeleteScheduleRequest) GetScheduleId() string {
@@ -1975,7 +2151,7 @@ type DeleteScheduleResponse struct {
 
 func (x *DeleteScheduleResponse) Reset() {
 	*x = DeleteScheduleResponse{}
-	mi := &file_proto_scheduler_proto_msgTypes[30]
+	mi := &file_proto_scheduler_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1987,7 +2163,7 @@ func (x *DeleteScheduleResponse) String() string {
 func (*DeleteScheduleResponse) ProtoMessage() {}
 
 func (x *DeleteScheduleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_scheduler_proto_msgTypes[30]
+	mi := &file_proto_scheduler_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2000,7 +2176,7 @@ func (x *DeleteScheduleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteScheduleResponse.ProtoReflect.Descriptor instead.
 func (*DeleteScheduleResponse) Descriptor() ([]byte, []int) {
-	return file_proto_scheduler_proto_rawDescGZIP(), []int{30}
+	return file_proto_scheduler_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *DeleteScheduleResponse) GetSuccess() bool {
@@ -2027,7 +2203,7 @@ type GetAutopsyRequest struct {
 
 func (x *GetAutopsyRequest) Reset() {
 	*x = GetAutopsyRequest{}
-	mi := &file_proto_scheduler_proto_msgTypes[31]
+	mi := &file_proto_scheduler_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2039,7 +2215,7 @@ func (x *GetAutopsyRequest) String() string {
 func (*GetAutopsyRequest) ProtoMessage() {}
 
 func (x *GetAutopsyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_scheduler_proto_msgTypes[31]
+	mi := &file_proto_scheduler_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2052,7 +2228,7 @@ func (x *GetAutopsyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAutopsyRequest.ProtoReflect.Descriptor instead.
 func (*GetAutopsyRequest) Descriptor() ([]byte, []int) {
-	return file_proto_scheduler_proto_rawDescGZIP(), []int{31}
+	return file_proto_scheduler_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *GetAutopsyRequest) GetJobId() string {
@@ -2080,7 +2256,7 @@ type GetAutopsyResponse struct {
 
 func (x *GetAutopsyResponse) Reset() {
 	*x = GetAutopsyResponse{}
-	mi := &file_proto_scheduler_proto_msgTypes[32]
+	mi := &file_proto_scheduler_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2092,7 +2268,7 @@ func (x *GetAutopsyResponse) String() string {
 func (*GetAutopsyResponse) ProtoMessage() {}
 
 func (x *GetAutopsyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_scheduler_proto_msgTypes[32]
+	mi := &file_proto_scheduler_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2105,7 +2281,7 @@ func (x *GetAutopsyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAutopsyResponse.ProtoReflect.Descriptor instead.
 func (*GetAutopsyResponse) Descriptor() ([]byte, []int) {
-	return file_proto_scheduler_proto_rawDescGZIP(), []int{32}
+	return file_proto_scheduler_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *GetAutopsyResponse) GetFound() bool {
@@ -2139,7 +2315,7 @@ type ListAutopsiesRequest struct {
 
 func (x *ListAutopsiesRequest) Reset() {
 	*x = ListAutopsiesRequest{}
-	mi := &file_proto_scheduler_proto_msgTypes[33]
+	mi := &file_proto_scheduler_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2151,7 +2327,7 @@ func (x *ListAutopsiesRequest) String() string {
 func (*ListAutopsiesRequest) ProtoMessage() {}
 
 func (x *ListAutopsiesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_scheduler_proto_msgTypes[33]
+	mi := &file_proto_scheduler_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2164,7 +2340,7 @@ func (x *ListAutopsiesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAutopsiesRequest.ProtoReflect.Descriptor instead.
 func (*ListAutopsiesRequest) Descriptor() ([]byte, []int) {
-	return file_proto_scheduler_proto_rawDescGZIP(), []int{33}
+	return file_proto_scheduler_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ListAutopsiesRequest) GetTenantId() string {
@@ -2193,7 +2369,7 @@ type AutopsySummary struct {
 
 func (x *AutopsySummary) Reset() {
 	*x = AutopsySummary{}
-	mi := &file_proto_scheduler_proto_msgTypes[34]
+	mi := &file_proto_scheduler_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2205,7 +2381,7 @@ func (x *AutopsySummary) String() string {
 func (*AutopsySummary) ProtoMessage() {}
 
 func (x *AutopsySummary) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_scheduler_proto_msgTypes[34]
+	mi := &file_proto_scheduler_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2218,7 +2394,7 @@ func (x *AutopsySummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AutopsySummary.ProtoReflect.Descriptor instead.
 func (*AutopsySummary) Descriptor() ([]byte, []int) {
-	return file_proto_scheduler_proto_rawDescGZIP(), []int{34}
+	return file_proto_scheduler_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *AutopsySummary) GetId() string {
@@ -2259,7 +2435,7 @@ type ListAutopsiesResponse struct {
 
 func (x *ListAutopsiesResponse) Reset() {
 	*x = ListAutopsiesResponse{}
-	mi := &file_proto_scheduler_proto_msgTypes[35]
+	mi := &file_proto_scheduler_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2271,7 +2447,7 @@ func (x *ListAutopsiesResponse) String() string {
 func (*ListAutopsiesResponse) ProtoMessage() {}
 
 func (x *ListAutopsiesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_scheduler_proto_msgTypes[35]
+	mi := &file_proto_scheduler_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2284,7 +2460,7 @@ func (x *ListAutopsiesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAutopsiesResponse.ProtoReflect.Descriptor instead.
 func (*ListAutopsiesResponse) Descriptor() ([]byte, []int) {
-	return file_proto_scheduler_proto_rawDescGZIP(), []int{35}
+	return file_proto_scheduler_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *ListAutopsiesResponse) GetAutopsies() []*AutopsySummary {
@@ -2305,7 +2481,7 @@ var File_proto_scheduler_proto protoreflect.FileDescriptor
 
 const file_proto_scheduler_proto_rawDesc = "" +
 	"\n" +
-	"\x15proto/scheduler.proto\x12\tscheduler\"\xcb\x02\n" +
+	"\x15proto/scheduler.proto\x12\tscheduler\"\xe5\x03\n" +
 	"\x03Job\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
@@ -2322,7 +2498,11 @@ const file_proto_scheduler_proto_rawDesc = "" +
 	"last_error\x18\t \x01(\tR\tlastError\x12#\n" +
 	"\rlease_version\x18\n" +
 	" \x01(\x05R\fleaseVersion\x12$\n" +
-	"\x0erun_timeout_ms\x18\v \x01(\x03R\frunTimeoutMs\"\xbe\x01\n" +
+	"\x0erun_timeout_ms\x18\v \x01(\x03R\frunTimeoutMs\x12\"\n" +
+	"\rcreated_at_ms\x18\f \x01(\x03R\vcreatedAtMs\x12(\n" +
+	"\x10dispatched_at_ms\x18\r \x01(\x03R\x0edispatchedAtMs\x12\"\n" +
+	"\rstarted_at_ms\x18\x0e \x01(\x03R\vstartedAtMs\x12&\n" +
+	"\x0fcompleted_at_ms\x18\x0f \x01(\x03R\rcompletedAtMs\"\xbe\x01\n" +
 	"\x06Worker\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\ttenant_id\x18\x02 \x01(\tR\btenantId\x12\x18\n" +
@@ -2344,13 +2524,14 @@ const file_proto_scheduler_proto_rawDesc = "" +
 	"\x06status\x18\x03 \x01(\tR\x06status\"G\n" +
 	"\x11HeartbeatResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
-	"\amessage\x18\x02 \x01(\tR\amessage\"\xaa\x01\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\"\xce\x01\n" +
 	"\x10JobResultRequest\x12\x15\n" +
 	"\x06job_id\x18\x01 \x01(\tR\x05jobId\x12\x1b\n" +
 	"\tworker_id\x18\x02 \x01(\tR\bworkerId\x12#\n" +
 	"\rlease_version\x18\x03 \x01(\x05R\fleaseVersion\x12\x18\n" +
 	"\asuccess\x18\x04 \x01(\bR\asuccess\x12#\n" +
-	"\rerror_message\x18\x05 \x01(\tR\ferrorMessage\"I\n" +
+	"\rerror_message\x18\x05 \x01(\tR\ferrorMessage\x12\"\n" +
+	"\rstarted_at_ms\x18\x06 \x01(\x03R\vstartedAtMs\"I\n" +
 	"\x11JobResultResponse\x12\x1a\n" +
 	"\baccepted\x18\x01 \x01(\bR\baccepted\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\"l\n" +
@@ -2400,7 +2581,18 @@ const file_proto_scheduler_proto_rawDesc = "" +
 	"\ttenant_id\x18\x02 \x01(\tR\btenantId\"M\n" +
 	"\x17CancelJobClientResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
-	"\amessage\x18\x02 \x01(\tR\amessage\"t\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\"{\n" +
+	"\x10ReplayJobRequest\x12\x15\n" +
+	"\x06job_id\x18\x01 \x01(\tR\x05jobId\x12\x1b\n" +
+	"\ttenant_id\x18\x02 \x01(\tR\btenantId\x12\x1d\n" +
+	"\n" +
+	"replay_all\x18\x03 \x01(\bR\treplayAll\x12\x14\n" +
+	"\x05limit\x18\x04 \x01(\x05R\x05limit\"\x87\x01\n" +
+	"\x11ReplayJobResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\x12(\n" +
+	"\x10replayed_job_ids\x18\x02 \x03(\tR\x0ereplayedJobIds\x12\x14\n" +
+	"\x05count\x18\x03 \x01(\x05R\x05count\x12\x18\n" +
+	"\amessage\x18\x04 \x01(\tR\amessage\"t\n" +
 	"\x0fListJobsRequest\x12\x1b\n" +
 	"\ttenant_id\x18\x01 \x01(\tR\btenantId\x12\x16\n" +
 	"\x06status\x18\x02 \x01(\tR\x06status\x12\x14\n" +
@@ -2483,7 +2675,7 @@ const file_proto_scheduler_proto_rawDesc = "" +
 	"\amessage\x18\x02 \x01(\tR\amessage2\x9f\x01\n" +
 	"\rWorkerService\x12F\n" +
 	"\vDispatchJob\x12\x1a.scheduler.DispatchRequest\x1a\x1b.scheduler.DispatchResponse\x12F\n" +
-	"\tCancelJob\x12\x1b.scheduler.CancelJobRequest\x1a\x1c.scheduler.CancelJobResponse2\xd3\b\n" +
+	"\tCancelJob\x12\x1b.scheduler.CancelJobRequest\x1a\x1c.scheduler.CancelJobResponse2\x9b\t\n" +
 	"\x10SchedulerService\x12I\n" +
 	"\x0eRegisterWorker\x12\x1a.scheduler.RegisterRequest\x1a\x1b.scheduler.RegisterResponse\x12F\n" +
 	"\tHeartbeat\x12\x1b.scheduler.HeartbeatRequest\x1a\x1c.scheduler.HeartbeatResponse\x12I\n" +
@@ -2493,7 +2685,8 @@ const file_proto_scheduler_proto_rawDesc = "" +
 	"\tSubmitJob\x12\x1b.scheduler.SubmitJobRequest\x1a\x1c.scheduler.SubmitJobResponse\x12=\n" +
 	"\x06GetJob\x12\x18.scheduler.GetJobRequest\x1a\x19.scheduler.GetJobResponse\x12R\n" +
 	"\tCancelJob\x12!.scheduler.CancelJobClientRequest\x1a\".scheduler.CancelJobClientResponse\x12C\n" +
-	"\bListJobs\x12\x1a.scheduler.ListJobsRequest\x1a\x1b.scheduler.ListJobsResponse\x12U\n" +
+	"\bListJobs\x12\x1a.scheduler.ListJobsRequest\x1a\x1b.scheduler.ListJobsResponse\x12F\n" +
+	"\tReplayJob\x12\x1b.scheduler.ReplayJobRequest\x1a\x1c.scheduler.ReplayJobResponse\x12U\n" +
 	"\x0eCreateSchedule\x12 .scheduler.CreateScheduleRequest\x1a!.scheduler.CreateScheduleResponse\x12R\n" +
 	"\rListSchedules\x12\x1f.scheduler.ListSchedulesRequest\x1a .scheduler.ListSchedulesResponse\x12U\n" +
 	"\x0eToggleSchedule\x12 .scheduler.ToggleScheduleRequest\x1a!.scheduler.ToggleScheduleResponse\x12U\n" +
@@ -2514,7 +2707,7 @@ func file_proto_scheduler_proto_rawDescGZIP() []byte {
 	return file_proto_scheduler_proto_rawDescData
 }
 
-var file_proto_scheduler_proto_msgTypes = make([]protoimpl.MessageInfo, 36)
+var file_proto_scheduler_proto_msgTypes = make([]protoimpl.MessageInfo, 38)
 var file_proto_scheduler_proto_goTypes = []any{
 	(*Job)(nil),                     // 0: scheduler.Job
 	(*Worker)(nil),                  // 1: scheduler.Worker
@@ -2536,31 +2729,33 @@ var file_proto_scheduler_proto_goTypes = []any{
 	(*GetJobResponse)(nil),          // 17: scheduler.GetJobResponse
 	(*CancelJobClientRequest)(nil),  // 18: scheduler.CancelJobClientRequest
 	(*CancelJobClientResponse)(nil), // 19: scheduler.CancelJobClientResponse
-	(*ListJobsRequest)(nil),         // 20: scheduler.ListJobsRequest
-	(*ListJobsResponse)(nil),        // 21: scheduler.ListJobsResponse
-	(*Schedule)(nil),                // 22: scheduler.Schedule
-	(*CreateScheduleRequest)(nil),   // 23: scheduler.CreateScheduleRequest
-	(*CreateScheduleResponse)(nil),  // 24: scheduler.CreateScheduleResponse
-	(*ListSchedulesRequest)(nil),    // 25: scheduler.ListSchedulesRequest
-	(*ListSchedulesResponse)(nil),   // 26: scheduler.ListSchedulesResponse
-	(*ToggleScheduleRequest)(nil),   // 27: scheduler.ToggleScheduleRequest
-	(*ToggleScheduleResponse)(nil),  // 28: scheduler.ToggleScheduleResponse
-	(*DeleteScheduleRequest)(nil),   // 29: scheduler.DeleteScheduleRequest
-	(*DeleteScheduleResponse)(nil),  // 30: scheduler.DeleteScheduleResponse
-	(*GetAutopsyRequest)(nil),       // 31: scheduler.GetAutopsyRequest
-	(*GetAutopsyResponse)(nil),      // 32: scheduler.GetAutopsyResponse
-	(*ListAutopsiesRequest)(nil),    // 33: scheduler.ListAutopsiesRequest
-	(*AutopsySummary)(nil),          // 34: scheduler.AutopsySummary
-	(*ListAutopsiesResponse)(nil),   // 35: scheduler.ListAutopsiesResponse
+	(*ReplayJobRequest)(nil),        // 20: scheduler.ReplayJobRequest
+	(*ReplayJobResponse)(nil),       // 21: scheduler.ReplayJobResponse
+	(*ListJobsRequest)(nil),         // 22: scheduler.ListJobsRequest
+	(*ListJobsResponse)(nil),        // 23: scheduler.ListJobsResponse
+	(*Schedule)(nil),                // 24: scheduler.Schedule
+	(*CreateScheduleRequest)(nil),   // 25: scheduler.CreateScheduleRequest
+	(*CreateScheduleResponse)(nil),  // 26: scheduler.CreateScheduleResponse
+	(*ListSchedulesRequest)(nil),    // 27: scheduler.ListSchedulesRequest
+	(*ListSchedulesResponse)(nil),   // 28: scheduler.ListSchedulesResponse
+	(*ToggleScheduleRequest)(nil),   // 29: scheduler.ToggleScheduleRequest
+	(*ToggleScheduleResponse)(nil),  // 30: scheduler.ToggleScheduleResponse
+	(*DeleteScheduleRequest)(nil),   // 31: scheduler.DeleteScheduleRequest
+	(*DeleteScheduleResponse)(nil),  // 32: scheduler.DeleteScheduleResponse
+	(*GetAutopsyRequest)(nil),       // 33: scheduler.GetAutopsyRequest
+	(*GetAutopsyResponse)(nil),      // 34: scheduler.GetAutopsyResponse
+	(*ListAutopsiesRequest)(nil),    // 35: scheduler.ListAutopsiesRequest
+	(*AutopsySummary)(nil),          // 36: scheduler.AutopsySummary
+	(*ListAutopsiesResponse)(nil),   // 37: scheduler.ListAutopsiesResponse
 }
 var file_proto_scheduler_proto_depIdxs = []int32{
 	1,  // 0: scheduler.RegisterRequest.worker:type_name -> scheduler.Worker
 	0,  // 1: scheduler.DispatchRequest.job:type_name -> scheduler.Job
 	0,  // 2: scheduler.GetJobResponse.job:type_name -> scheduler.Job
 	0,  // 3: scheduler.ListJobsResponse.jobs:type_name -> scheduler.Job
-	22, // 4: scheduler.CreateScheduleResponse.schedule:type_name -> scheduler.Schedule
-	22, // 5: scheduler.ListSchedulesResponse.schedules:type_name -> scheduler.Schedule
-	34, // 6: scheduler.ListAutopsiesResponse.autopsies:type_name -> scheduler.AutopsySummary
+	24, // 4: scheduler.CreateScheduleResponse.schedule:type_name -> scheduler.Schedule
+	24, // 5: scheduler.ListSchedulesResponse.schedules:type_name -> scheduler.Schedule
+	36, // 6: scheduler.ListAutopsiesResponse.autopsies:type_name -> scheduler.AutopsySummary
 	10, // 7: scheduler.WorkerService.DispatchJob:input_type -> scheduler.DispatchRequest
 	12, // 8: scheduler.WorkerService.CancelJob:input_type -> scheduler.CancelJobRequest
 	2,  // 9: scheduler.SchedulerService.RegisterWorker:input_type -> scheduler.RegisterRequest
@@ -2570,31 +2765,33 @@ var file_proto_scheduler_proto_depIdxs = []int32{
 	14, // 13: scheduler.SchedulerService.SubmitJob:input_type -> scheduler.SubmitJobRequest
 	16, // 14: scheduler.SchedulerService.GetJob:input_type -> scheduler.GetJobRequest
 	18, // 15: scheduler.SchedulerService.CancelJob:input_type -> scheduler.CancelJobClientRequest
-	20, // 16: scheduler.SchedulerService.ListJobs:input_type -> scheduler.ListJobsRequest
-	23, // 17: scheduler.SchedulerService.CreateSchedule:input_type -> scheduler.CreateScheduleRequest
-	25, // 18: scheduler.SchedulerService.ListSchedules:input_type -> scheduler.ListSchedulesRequest
-	27, // 19: scheduler.SchedulerService.ToggleSchedule:input_type -> scheduler.ToggleScheduleRequest
-	29, // 20: scheduler.SchedulerService.DeleteSchedule:input_type -> scheduler.DeleteScheduleRequest
-	31, // 21: scheduler.SchedulerService.GetAutopsy:input_type -> scheduler.GetAutopsyRequest
-	33, // 22: scheduler.SchedulerService.ListAutopsies:input_type -> scheduler.ListAutopsiesRequest
-	11, // 23: scheduler.WorkerService.DispatchJob:output_type -> scheduler.DispatchResponse
-	13, // 24: scheduler.WorkerService.CancelJob:output_type -> scheduler.CancelJobResponse
-	3,  // 25: scheduler.SchedulerService.RegisterWorker:output_type -> scheduler.RegisterResponse
-	5,  // 26: scheduler.SchedulerService.Heartbeat:output_type -> scheduler.HeartbeatResponse
-	7,  // 27: scheduler.SchedulerService.ReportResult:output_type -> scheduler.JobResultResponse
-	9,  // 28: scheduler.SchedulerService.RenewLease:output_type -> scheduler.LeaseRenewResponse
-	15, // 29: scheduler.SchedulerService.SubmitJob:output_type -> scheduler.SubmitJobResponse
-	17, // 30: scheduler.SchedulerService.GetJob:output_type -> scheduler.GetJobResponse
-	19, // 31: scheduler.SchedulerService.CancelJob:output_type -> scheduler.CancelJobClientResponse
-	21, // 32: scheduler.SchedulerService.ListJobs:output_type -> scheduler.ListJobsResponse
-	24, // 33: scheduler.SchedulerService.CreateSchedule:output_type -> scheduler.CreateScheduleResponse
-	26, // 34: scheduler.SchedulerService.ListSchedules:output_type -> scheduler.ListSchedulesResponse
-	28, // 35: scheduler.SchedulerService.ToggleSchedule:output_type -> scheduler.ToggleScheduleResponse
-	30, // 36: scheduler.SchedulerService.DeleteSchedule:output_type -> scheduler.DeleteScheduleResponse
-	32, // 37: scheduler.SchedulerService.GetAutopsy:output_type -> scheduler.GetAutopsyResponse
-	35, // 38: scheduler.SchedulerService.ListAutopsies:output_type -> scheduler.ListAutopsiesResponse
-	23, // [23:39] is the sub-list for method output_type
-	7,  // [7:23] is the sub-list for method input_type
+	22, // 16: scheduler.SchedulerService.ListJobs:input_type -> scheduler.ListJobsRequest
+	20, // 17: scheduler.SchedulerService.ReplayJob:input_type -> scheduler.ReplayJobRequest
+	25, // 18: scheduler.SchedulerService.CreateSchedule:input_type -> scheduler.CreateScheduleRequest
+	27, // 19: scheduler.SchedulerService.ListSchedules:input_type -> scheduler.ListSchedulesRequest
+	29, // 20: scheduler.SchedulerService.ToggleSchedule:input_type -> scheduler.ToggleScheduleRequest
+	31, // 21: scheduler.SchedulerService.DeleteSchedule:input_type -> scheduler.DeleteScheduleRequest
+	33, // 22: scheduler.SchedulerService.GetAutopsy:input_type -> scheduler.GetAutopsyRequest
+	35, // 23: scheduler.SchedulerService.ListAutopsies:input_type -> scheduler.ListAutopsiesRequest
+	11, // 24: scheduler.WorkerService.DispatchJob:output_type -> scheduler.DispatchResponse
+	13, // 25: scheduler.WorkerService.CancelJob:output_type -> scheduler.CancelJobResponse
+	3,  // 26: scheduler.SchedulerService.RegisterWorker:output_type -> scheduler.RegisterResponse
+	5,  // 27: scheduler.SchedulerService.Heartbeat:output_type -> scheduler.HeartbeatResponse
+	7,  // 28: scheduler.SchedulerService.ReportResult:output_type -> scheduler.JobResultResponse
+	9,  // 29: scheduler.SchedulerService.RenewLease:output_type -> scheduler.LeaseRenewResponse
+	15, // 30: scheduler.SchedulerService.SubmitJob:output_type -> scheduler.SubmitJobResponse
+	17, // 31: scheduler.SchedulerService.GetJob:output_type -> scheduler.GetJobResponse
+	19, // 32: scheduler.SchedulerService.CancelJob:output_type -> scheduler.CancelJobClientResponse
+	23, // 33: scheduler.SchedulerService.ListJobs:output_type -> scheduler.ListJobsResponse
+	21, // 34: scheduler.SchedulerService.ReplayJob:output_type -> scheduler.ReplayJobResponse
+	26, // 35: scheduler.SchedulerService.CreateSchedule:output_type -> scheduler.CreateScheduleResponse
+	28, // 36: scheduler.SchedulerService.ListSchedules:output_type -> scheduler.ListSchedulesResponse
+	30, // 37: scheduler.SchedulerService.ToggleSchedule:output_type -> scheduler.ToggleScheduleResponse
+	32, // 38: scheduler.SchedulerService.DeleteSchedule:output_type -> scheduler.DeleteScheduleResponse
+	34, // 39: scheduler.SchedulerService.GetAutopsy:output_type -> scheduler.GetAutopsyResponse
+	37, // 40: scheduler.SchedulerService.ListAutopsies:output_type -> scheduler.ListAutopsiesResponse
+	24, // [24:41] is the sub-list for method output_type
+	7,  // [7:24] is the sub-list for method input_type
 	7,  // [7:7] is the sub-list for extension type_name
 	7,  // [7:7] is the sub-list for extension extendee
 	0,  // [0:7] is the sub-list for field type_name
@@ -2611,7 +2808,7 @@ func file_proto_scheduler_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_scheduler_proto_rawDesc), len(file_proto_scheduler_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   36,
+			NumMessages:   38,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

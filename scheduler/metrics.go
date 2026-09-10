@@ -27,6 +27,11 @@ var (
 		Help: "Total jobs reclaimed from expired leases",
 	})
 
+	jobsReplayed = promauto.NewCounter(prometheus.CounterOpts{
+		Name: "scheduler_jobs_replayed_total",
+		Help: "Total dead-lettered jobs replayed back to PENDING",
+	})
+
 	// Current queue depth by status
 	jobQueueDepth = promauto.NewGaugeVec(prometheus.GaugeOpts{
 		Name: "scheduler_job_queue_depth",
@@ -49,6 +54,12 @@ var (
 		Name:    "scheduler_dispatch_latency_seconds",
 		Help:    "Time from job submission to dispatch to worker",
 		Buckets: prometheus.ExponentialBuckets(0.01, 2, 12), // 10ms to ~40s
+	})
+
+	schedulingDrift = promauto.NewHistogram(prometheus.HistogramOpts{
+		Name:    "scheduler_scheduling_drift_seconds",
+		Help:    "Delta between job creation/scheduled time and actual execution start time",
+		Buckets: prometheus.ExponentialBuckets(0.005, 2, 14), // 5ms to ~40s
 	})
 
 	jobDuration = promauto.NewHistogramVec(prometheus.HistogramOpts{

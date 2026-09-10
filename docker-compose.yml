@@ -27,6 +27,7 @@ services:
       # sslmode=disable is OK on Docker's internal network only.
       # Use sslmode=require (or verify-full) if the DB is ever reached over an untrusted network.
       DATABASE_URL: postgres://scheduler:${POSTGRES_PASSWORD}@postgres:5432/scheduler?sslmode=disable
+      INSTANCE_ID:  scheduler
       SCHEDULER_PORT: "50051"
       API_TOKEN:     ${API_TOKEN:?Set API_TOKEN in .env}
       WORKER_TOKEN:  ${WORKER_TOKEN:?Set WORKER_TOKEN in .env}
@@ -45,6 +46,7 @@ services:
       dockerfile: docker/Dockerfile.scheduler
     environment:
       DATABASE_URL: postgres://scheduler:${POSTGRES_PASSWORD}@postgres:5432/scheduler?sslmode=disable
+      INSTANCE_ID:  scheduler-standby
       SCHEDULER_PORT: "50051"
       API_TOKEN:     ${API_TOKEN}
       WORKER_TOKEN:  ${WORKER_TOKEN}
@@ -62,13 +64,14 @@ services:
       context: .
       dockerfile: docker/Dockerfile.worker
     environment:
-      WORKER_ID:      a1b2c3d4-0001-4000-8000-000000000001
-      TENANT_ID:      default
-      WORKER_ADDR:    worker-1:50052
-      SCHEDULER_ADDR: scheduler:50051
-      WORKER_TOKEN:   ${WORKER_TOKEN}
+      WORKER_ID:       a1b2c3d4-0001-4000-8000-000000000001
+      TENANT_ID:       default
+      WORKER_ADDR:     worker-1:50052
+      SCHEDULER_ADDRS: scheduler:50051,scheduler-standby:50051
+      WORKER_TOKEN:    ${WORKER_TOKEN}
     depends_on:
       - scheduler
+      - scheduler-standby
     restart: unless-stopped
 
   worker-2:
@@ -76,13 +79,14 @@ services:
       context: .
       dockerfile: docker/Dockerfile.worker
     environment:
-      WORKER_ID:      a1b2c3d4-0002-4000-8000-000000000002
-      TENANT_ID:      default
-      WORKER_ADDR:    worker-2:50052
-      SCHEDULER_ADDR: scheduler:50051
-      WORKER_TOKEN:   ${WORKER_TOKEN}
+      WORKER_ID:       a1b2c3d4-0002-4000-8000-000000000002
+      TENANT_ID:       default
+      WORKER_ADDR:     worker-2:50052
+      SCHEDULER_ADDRS: scheduler:50051,scheduler-standby:50051
+      WORKER_TOKEN:    ${WORKER_TOKEN}
     depends_on:
       - scheduler
+      - scheduler-standby
     restart: unless-stopped
 
   worker-3:
@@ -90,13 +94,14 @@ services:
       context: .
       dockerfile: docker/Dockerfile.worker
     environment:
-      WORKER_ID:      a1b2c3d4-0003-4000-8000-000000000003
-      TENANT_ID:      default
-      WORKER_ADDR:    worker-3:50052
-      SCHEDULER_ADDR: scheduler:50051
-      WORKER_TOKEN:   ${WORKER_TOKEN}
+      WORKER_ID:       a1b2c3d4-0003-4000-8000-000000000003
+      TENANT_ID:       default
+      WORKER_ADDR:     worker-3:50052
+      SCHEDULER_ADDRS: scheduler:50051,scheduler-standby:50051
+      WORKER_TOKEN:    ${WORKER_TOKEN}
     depends_on:
       - scheduler
+      - scheduler-standby
     restart: unless-stopped
 
   # ── Prometheus (metrics collection) ──

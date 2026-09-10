@@ -218,6 +218,25 @@ func (s *WorkerStore) GetLeastLoadedWorker(ctx context.Context) (*models.Worker,
 	return worker, nil
 }
 
+// IncrementActiveJobs optimistically increments a worker's active_jobs count
+// on dispatch so burst scheduling spreads evenly before the next heartbeat.
+func (s *WorkerStore) IncrementActiveJobs(ctx context.Context, workerID string) error {
+	_, err := s.db.Pool.Exec(ctx,
+		`UPDATE workers SET active_jobs = active_jobs + 1 WHERE id = $1 AND status = 'ACTIVE'`,
+		workerID,
+	)
+	return err
+}
+
+// DecrementActiveJobs decrements a worker's active_jobs count on completion or dispatch failure.
+func (s *WorkerStore) DecrementActiveJobs(ctx context.Context, workerID string) error {
+	_, err := s.db.Pool.Exec(ctx,
+		`UPDATE workers SET active_jobs = GREATEST(active_jobs - 1, 0) WHERE id = $1`,
+		workerID,
+	)
+	return err
+}
+
 // scanWorker reads a database row into a Worker struct
 func scanWorker(row pgx.Row) (*models.Worker, error) {
 	var worker models.Worker

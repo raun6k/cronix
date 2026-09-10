@@ -171,6 +171,7 @@ const (
 	SchedulerService_GetJob_FullMethodName         = "/scheduler.SchedulerService/GetJob"
 	SchedulerService_CancelJob_FullMethodName      = "/scheduler.SchedulerService/CancelJob"
 	SchedulerService_ListJobs_FullMethodName       = "/scheduler.SchedulerService/ListJobs"
+	SchedulerService_ReplayJob_FullMethodName      = "/scheduler.SchedulerService/ReplayJob"
 	SchedulerService_CreateSchedule_FullMethodName = "/scheduler.SchedulerService/CreateSchedule"
 	SchedulerService_ListSchedules_FullMethodName  = "/scheduler.SchedulerService/ListSchedules"
 	SchedulerService_ToggleSchedule_FullMethodName = "/scheduler.SchedulerService/ToggleSchedule"
@@ -195,6 +196,7 @@ type SchedulerServiceClient interface {
 	GetJob(ctx context.Context, in *GetJobRequest, opts ...grpc.CallOption) (*GetJobResponse, error)
 	CancelJob(ctx context.Context, in *CancelJobClientRequest, opts ...grpc.CallOption) (*CancelJobClientResponse, error)
 	ListJobs(ctx context.Context, in *ListJobsRequest, opts ...grpc.CallOption) (*ListJobsResponse, error)
+	ReplayJob(ctx context.Context, in *ReplayJobRequest, opts ...grpc.CallOption) (*ReplayJobResponse, error)
 	// Schedule calls (recurring jobs)
 	CreateSchedule(ctx context.Context, in *CreateScheduleRequest, opts ...grpc.CallOption) (*CreateScheduleResponse, error)
 	ListSchedules(ctx context.Context, in *ListSchedulesRequest, opts ...grpc.CallOption) (*ListSchedulesResponse, error)
@@ -293,6 +295,16 @@ func (c *schedulerServiceClient) ListJobs(ctx context.Context, in *ListJobsReque
 	return out, nil
 }
 
+func (c *schedulerServiceClient) ReplayJob(ctx context.Context, in *ReplayJobRequest, opts ...grpc.CallOption) (*ReplayJobResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReplayJobResponse)
+	err := c.cc.Invoke(ctx, SchedulerService_ReplayJob_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *schedulerServiceClient) CreateSchedule(ctx context.Context, in *CreateScheduleRequest, opts ...grpc.CallOption) (*CreateScheduleResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CreateScheduleResponse)
@@ -369,6 +381,7 @@ type SchedulerServiceServer interface {
 	GetJob(context.Context, *GetJobRequest) (*GetJobResponse, error)
 	CancelJob(context.Context, *CancelJobClientRequest) (*CancelJobClientResponse, error)
 	ListJobs(context.Context, *ListJobsRequest) (*ListJobsResponse, error)
+	ReplayJob(context.Context, *ReplayJobRequest) (*ReplayJobResponse, error)
 	// Schedule calls (recurring jobs)
 	CreateSchedule(context.Context, *CreateScheduleRequest) (*CreateScheduleResponse, error)
 	ListSchedules(context.Context, *ListSchedulesRequest) (*ListSchedulesResponse, error)
@@ -410,6 +423,9 @@ func (UnimplementedSchedulerServiceServer) CancelJob(context.Context, *CancelJob
 }
 func (UnimplementedSchedulerServiceServer) ListJobs(context.Context, *ListJobsRequest) (*ListJobsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListJobs not implemented")
+}
+func (UnimplementedSchedulerServiceServer) ReplayJob(context.Context, *ReplayJobRequest) (*ReplayJobResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReplayJob not implemented")
 }
 func (UnimplementedSchedulerServiceServer) CreateSchedule(context.Context, *CreateScheduleRequest) (*CreateScheduleResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateSchedule not implemented")
@@ -594,6 +610,24 @@ func _SchedulerService_ListJobs_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SchedulerService_ReplayJob_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReplayJobRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SchedulerServiceServer).ReplayJob(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SchedulerService_ReplayJob_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SchedulerServiceServer).ReplayJob(ctx, req.(*ReplayJobRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _SchedulerService_CreateSchedule_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CreateScheduleRequest)
 	if err := dec(in); err != nil {
@@ -740,6 +774,10 @@ var SchedulerService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListJobs",
 			Handler:    _SchedulerService_ListJobs_Handler,
+		},
+		{
+			MethodName: "ReplayJob",
+			Handler:    _SchedulerService_ReplayJob_Handler,
 		},
 		{
 			MethodName: "CreateSchedule",

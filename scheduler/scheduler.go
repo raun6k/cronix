@@ -31,23 +31,34 @@ import (
 // and coordinates workers
 type Scheduler struct {
 	pb.UnimplementedSchedulerServiceServer
-	cfg           *config.Config
-	db            *db.DB
-	jobStore      *db.JobStore
-	workerStore   *db.WorkerStore
-	scheduleStore *db.ScheduleStore
-	log           *zap.Logger
+	cfg            *config.Config
+	db             *db.DB
+	jobStore       *db.JobStore
+	workerStore    *db.WorkerStore
+	scheduleStore  *db.ScheduleStore
+	log            *zap.Logger
+	dispatchWakeCh chan struct{}
 }
 
 // NewScheduler creates a new scheduler instance
 func NewScheduler(cfg *config.Config, database *db.DB, log *zap.Logger) *Scheduler {
 	return &Scheduler{
-		cfg:           cfg,
-		db:            database,
-		jobStore:      db.NewJobStore(database),
-		workerStore:   db.NewWorkerStore(database),
-		scheduleStore: db.NewScheduleStore(database),
-		log:           log,
+		cfg:            cfg,
+		db:             database,
+		jobStore:       db.NewJobStore(database),
+		workerStore:    db.NewWorkerStore(database),
+		scheduleStore:  db.NewScheduleStore(database),
+		log:            log,
+		dispatchWakeCh: make(chan struct{}, 1),
+	}
+}
+
+// wakeDispatcher signals the dispatcher loop non-blockingly so newly submitted
+// or released jobs are dispatched immediately instead of waiting for the next tick.
+func (s *Scheduler) wakeDispatcher() {
+	select {
+	case s.dispatchWakeCh <- struct{}{}:
+	default:
 	}
 }
 
@@ -82,6 +93,7 @@ func (s *Scheduler) RegisterWorker(ctx context.Context, req *pb.RegisterRequest)
 	}
 
 	s.log.Info("worker registered successfully", zap.String("worker_id", worker.ID))
+	s.wakeDispatcher()
 	return &pb.RegisterResponse{
 		Success:  true,
 		WorkerId: worker.ID,
@@ -125,22 +137,32 @@ func (s *Scheduler) ReportResult(ctx context.Context, req *pb.JobResultRequest) 
 		zap.Int("lease_version", int(req.LeaseVersion)),
 	)
 
-	var err error
+	var startedAt *time.Time
+	if req.StartedAtMs > 0 {
+		t := time.UnixMilli(req.StartedAtMs)
+		startedAt = &t
+	}
+
+	var (
+		job *models.Job
+		err error
+	)
 	if req.Success {
-		err = s.jobStore.CompleteJob(ctx, req.JobId, req.WorkerId, int(req.LeaseVersion))
+		job, err = s.jobStore.CompleteJob(ctx, req.JobId, req.WorkerId, int(req.LeaseVersion), startedAt)
 		if err == nil {
 			jobsCompleted.WithLabelValues("succeeded").Inc()
+			s.observeJobMetrics(job, "succeeded")
 		}
 	} else {
-		err = s.jobStore.FailJob(ctx, req.JobId, req.WorkerId, req.ErrorMessage, int(req.LeaseVersion), s.cfg.RetryBaseDelay, s.cfg.RetryMaxDelay)
+		job, err = s.jobStore.FailJob(ctx, req.JobId, req.WorkerId, req.ErrorMessage, int(req.LeaseVersion), s.cfg.RetryBaseDelay, s.cfg.RetryMaxDelay, startedAt)
 		if err == nil {
-			jobsCompleted.WithLabelValues("failed").Inc()
-
-			// Check if the job moved to DEAD_LETTER — if so, generate autopsy
-			job, jobErr := s.jobStore.GetJobByID(ctx, req.JobId)
-			if jobErr == nil && job.Status == models.JobStatusDeadLetter {
+			outcome := "failed"
+			if job != nil && job.Status == models.JobStatusDeadLetter {
+				outcome = "dead_letter"
 				go s.generateAutopsy(req.JobId)
 			}
+			jobsCompleted.WithLabelValues(outcome).Inc()
+			s.observeJobMetrics(job, outcome)
 		}
 	}
 
@@ -157,18 +179,47 @@ func (s *Scheduler) ReportResult(ctx context.Context, req *pb.JobResultRequest) 
 		}, nil
 	}
 
+	// Free up worker capacity immediately so the dispatcher can schedule new work
+	if decErr := s.workerStore.DecrementActiveJobs(ctx, req.WorkerId); decErr != nil {
+		s.log.Warn("failed to decrement worker active_jobs", zap.String("worker_id", req.WorkerId), zap.Error(decErr))
+	}
+	s.wakeDispatcher()
+
 	return &pb.JobResultResponse{Accepted: true, Message: "accepted"}, nil
+}
+
+// observeJobMetrics records execution duration and scheduling drift histograms.
+func (s *Scheduler) observeJobMetrics(job *models.Job, outcome string) {
+	if job == nil || job.StartedAt == nil {
+		return
+	}
+	if !job.CreatedAt.IsZero() {
+		drift := job.StartedAt.Sub(job.CreatedAt).Seconds()
+		if drift >= 0 {
+			schedulingDrift.Observe(drift)
+		}
+	}
+	end := time.Now()
+	if job.CompletedAt != nil {
+		end = *job.CompletedAt
+	}
+	dur := end.Sub(*job.StartedAt).Seconds()
+	if dur >= 0 {
+		jobDuration.WithLabelValues(outcome).Observe(dur)
+	}
 }
 
 // RenewLease extends a job's lease so long-running jobs don't get reaped
 func (s *Scheduler) RenewLease(ctx context.Context, req *pb.LeaseRenewRequest) (*pb.LeaseRenewResponse, error) {
 	query := `
 		UPDATE jobs SET
+			status           = 'RUNNING',
+			started_at       = COALESCE(started_at, NOW()),
 			lease_expires_at = NOW() + $3::interval
-		WHERE id             = $1
+		WHERE id              = $1
 		  AND assigned_worker = $2
 		  AND lease_version   = $4
-		  AND status          = 'RUNNING'
+		  AND status IN ('DISPATCHED', 'RUNNING')
 		RETURNING lease_expires_at`
 
 	newExpiry := time.Now()
@@ -233,6 +284,7 @@ func (s *Scheduler) SubmitJob(ctx context.Context, req *pb.SubmitJobRequest) (*p
 	}
 
 	jobsSubmitted.WithLabelValues(req.Priority).Inc()
+	s.wakeDispatcher()
 
 	s.log.Info("job submitted",
 		zap.String("job_id", created.ID),
@@ -247,6 +299,36 @@ func (s *Scheduler) SubmitJob(ctx context.Context, req *pb.SubmitJobRequest) (*p
 	}, nil
 }
 
+// jobToProto converts a models.Job into its protobuf representation including lifecycle timestamps.
+func jobToProto(job *models.Job) *pb.Job {
+	pbJob := &pb.Job{
+		Id:           job.ID,
+		RequestId:    job.RequestID,
+		TenantId:     job.TenantID,
+		Status:       string(job.Status),
+		Priority:     string(job.Priority),
+		Payload:      job.Payload,
+		MaxRetries:   int32(job.MaxRetries),
+		RetryCount:   int32(job.RetryCount),
+		LastError:    job.LastError,
+		LeaseVersion: int32(job.LeaseVersion),
+		RunTimeoutMs: job.RunTimeout.Milliseconds(),
+	}
+	if !job.CreatedAt.IsZero() {
+		pbJob.CreatedAtMs = job.CreatedAt.UnixMilli()
+	}
+	if job.DispatchedAt != nil {
+		pbJob.DispatchedAtMs = job.DispatchedAt.UnixMilli()
+	}
+	if job.StartedAt != nil {
+		pbJob.StartedAtMs = job.StartedAt.UnixMilli()
+	}
+	if job.CompletedAt != nil {
+		pbJob.CompletedAtMs = job.CompletedAt.UnixMilli()
+	}
+	return pbJob
+}
+
 // GetJob returns the current status of a job
 func (s *Scheduler) GetJob(ctx context.Context, req *pb.GetJobRequest) (*pb.GetJobResponse, error) {
 	job, err := s.jobStore.GetJobByID(ctx, req.JobId)
@@ -256,18 +338,7 @@ func (s *Scheduler) GetJob(ctx context.Context, req *pb.GetJobRequest) (*pb.GetJ
 
 	return &pb.GetJobResponse{
 		Found: true,
-		Job: &pb.Job{
-			Id:           job.ID,
-			RequestId:    job.RequestID,
-			TenantId:     job.TenantID,
-			Status:       string(job.Status),
-			Priority:     string(job.Priority),
-			Payload:      job.Payload,
-			MaxRetries:   int32(job.MaxRetries),
-			RetryCount:   int32(job.RetryCount),
-			LastError:    job.LastError,
-			LeaseVersion: int32(job.LeaseVersion),
-		},
+		Job:   jobToProto(job),
 	}, nil
 }
 
@@ -309,23 +380,73 @@ func (s *Scheduler) ListJobs(ctx context.Context, req *pb.ListJobsRequest) (*pb.
 
 	var pbJobs []*pb.Job
 	for _, j := range jobs {
-		pbJobs = append(pbJobs, &pb.Job{
-			Id:         j.ID,
-			RequestId:  j.RequestID,
-			TenantId:   j.TenantID,
-			Status:     string(j.Status),
-			Priority:   string(j.Priority),
-			Payload:    j.Payload,
-			MaxRetries: int32(j.MaxRetries),
-			RetryCount: int32(j.RetryCount),
-			LastError:  j.LastError,
-		})
+		pbJobs = append(pbJobs, jobToProto(j))
 	}
 
 	return &pb.ListJobsResponse{
 		Jobs:    pbJobs,
 		Total:   int32(len(pbJobs)),
 		Message: "ok",
+	}, nil
+}
+
+// ReplayJob re-enqueues one dead-lettered job (or all dead-lettered jobs for a tenant).
+func (s *Scheduler) ReplayJob(ctx context.Context, req *pb.ReplayJobRequest) (*pb.ReplayJobResponse, error) {
+	tenantID := req.TenantId
+	if tenantID == "" {
+		tenantID = "default"
+	}
+
+	if req.ReplayAll {
+		limit := int(req.Limit)
+		if limit <= 0 {
+			limit = 100
+		}
+		ids, err := s.jobStore.ReplayDeadLetterJobs(ctx, tenantID, limit)
+		if err != nil {
+			s.log.Error("failed to replay dead-letter jobs", zap.String("tenant_id", tenantID), zap.Error(err))
+			return nil, status.Errorf(codes.Internal, "failed to replay dead-letter jobs: %v", err)
+		}
+		if len(ids) > 0 {
+			jobsReplayed.Add(float64(len(ids)))
+			s.wakeDispatcher()
+		}
+		s.log.Info("replayed dead-letter jobs (batch)",
+			zap.String("tenant_id", tenantID),
+			zap.Int("count", len(ids)),
+		)
+		return &pb.ReplayJobResponse{
+			Success:        true,
+			ReplayedJobIds: ids,
+			Count:          int32(len(ids)),
+			Message:        fmt.Sprintf("replayed %d dead-lettered job(s)", len(ids)),
+		}, nil
+	}
+
+	if req.JobId == "" {
+		return nil, status.Errorf(codes.InvalidArgument, "job_id is required unless replay_all is true")
+	}
+
+	job, err := s.jobStore.ReplayJob(ctx, req.JobId, tenantID)
+	if err != nil {
+		return &pb.ReplayJobResponse{
+			Success: false,
+			Message: err.Error(),
+		}, nil
+	}
+
+	jobsReplayed.Inc()
+	s.wakeDispatcher()
+	s.log.Info("job replayed from dead-letter queue",
+		zap.String("job_id", job.ID),
+		zap.String("tenant_id", tenantID),
+	)
+
+	return &pb.ReplayJobResponse{
+		Success:        true,
+		ReplayedJobIds: []string{job.ID},
+		Count:          1,
+		Message:        "job replayed to PENDING",
 	}, nil
 }
 
@@ -647,13 +768,15 @@ func (s *Scheduler) startReconciler(ctx context.Context) {
 
 // startDispatcher runs in the background and dispatches pending jobs to workers
 func (s *Scheduler) startDispatcher(ctx context.Context) {
-	ticker := time.NewTicker(s.cfg.HeartbeatInterval)
+	ticker := time.NewTicker(s.cfg.DispatchInterval)
 	defer ticker.Stop()
 
 	for {
 		select {
 		case <-ctx.Done():
 			return
+		case <-s.dispatchWakeCh:
+			s.dispatchPendingJobs(ctx)
 		case <-ticker.C:
 			s.dispatchPendingJobs(ctx)
 		}
@@ -675,14 +798,29 @@ func (s *Scheduler) dispatchPendingJobs(ctx context.Context) {
 			return // no pending jobs
 		}
 
+		// Optimistically increment active_jobs so the next iteration spreads load across workers
+		if err := s.workerStore.IncrementActiveJobs(ctx, worker.ID); err != nil {
+			s.log.Warn("failed to increment worker active_jobs", zap.String("worker_id", worker.ID), zap.Error(err))
+		}
+
 		// Track dispatch latency from creation to now
-		if job.CreatedAt.IsZero() == false {
+		if !job.CreatedAt.IsZero() {
 			dispatchLatency.Observe(time.Since(job.CreatedAt).Seconds())
 		}
 		jobsDispatched.Inc()
 
 		// Connect to worker and dispatch
 		go s.dispatchToWorker(ctx, job, worker)
+	}
+}
+
+// releaseDispatchedJob rolls a failed dispatch back to PENDING immediately and frees worker load.
+func (s *Scheduler) releaseDispatchedJob(job *models.Job, worker *models.Worker, reason string) {
+	releaseCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_ = s.workerStore.DecrementActiveJobs(releaseCtx, worker.ID)
+	if err := s.jobStore.ReleaseJobToPending(releaseCtx, job.ID, worker.ID, job.LeaseVersion, reason); err != nil {
+		s.log.Warn("failed to release job back to pending", zap.String("job_id", job.ID), zap.Error(err))
 	}
 }
 
@@ -718,6 +856,7 @@ func (s *Scheduler) dispatchToWorker(ctx context.Context, job *models.Job, worke
 			zap.String("address", worker.Address),
 			zap.Error(err),
 		)
+		s.releaseDispatchedJob(job, worker, "worker dial failed: "+err.Error())
 		return
 	}
 	defer conn.Close()
@@ -753,6 +892,7 @@ func (s *Scheduler) dispatchToWorker(ctx context.Context, job *models.Job, worke
 			zap.String("address", worker.Address),
 			zap.Error(err),
 		)
+		s.releaseDispatchedJob(job, worker, "dispatch RPC failed: "+err.Error())
 		return
 	}
 	if !resp.Accepted {
@@ -761,6 +901,7 @@ func (s *Scheduler) dispatchToWorker(ctx context.Context, job *models.Job, worke
 			zap.String("worker_id", worker.ID),
 			zap.String("message", resp.Message),
 		)
+		s.releaseDispatchedJob(job, worker, "worker rejected dispatch: "+resp.Message)
 	}
 }
 
@@ -818,6 +959,16 @@ func main() {
 	defer log.Sync()
 
 	cfg := config.Default()
+	cfg.LoadFromEnv()
+
+	instanceID := os.Getenv("INSTANCE_ID")
+	if instanceID == "" {
+		if h, err := os.Hostname(); err == nil {
+			instanceID = h
+		} else {
+			instanceID = "scheduler"
+		}
+	}
 
 	// Required environment variables — no hardcoded secrets
 	cfg.DatabaseURL = os.Getenv("DATABASE_URL")
@@ -892,7 +1043,7 @@ func main() {
 		log.Info("leader background loops stopped — operating as standby")
 	}
 
-	elector := NewLeaderElector(database.Pool, log, onPromote, onDemote)
+	elector := NewLeaderElector(database.Pool, log, cfg.LeaderPollInterval, onPromote, onDemote)
 	go elector.Run(ctx)
 
 	// ── HTTP server (metrics + health) ──
@@ -926,7 +1077,7 @@ func main() {
 			}
 			isLeader := elector.IsLeader()
 			w.WriteHeader(http.StatusOK)
-			fmt.Fprintf(w, `{"ready":true,"leader":%v}`, isLeader)
+			fmt.Fprintf(w, `{"ready":true,"leader":%v,"instance_id":%q}`, isLeader, instanceID)
 		})
 
 		metricsAddr := fmt.Sprintf(":%d", cfg.MetricsPort)

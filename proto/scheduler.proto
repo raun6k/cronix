@@ -9,17 +9,21 @@ option go_package = "github.com/raun6k/cronix/proto";
 // ─────────────────────────────────────────
 
 message Job {
-  string id            = 1;
-  string request_id    = 2;
-  string tenant_id     = 3;
-  string status        = 4;
-  string priority      = 5;
-  string payload       = 6;
-  int32  max_retries   = 7;
-  int32  retry_count   = 8;
-  string last_error    = 9;
-  int32  lease_version = 10;
-  int64  run_timeout_ms = 11;
+  string id              = 1;
+  string request_id      = 2;
+  string tenant_id       = 3;
+  string status          = 4;
+  string priority        = 5;
+  string payload         = 6;
+  int32  max_retries     = 7;
+  int32  retry_count     = 8;
+  string last_error      = 9;
+  int32  lease_version   = 10;
+  int64  run_timeout_ms  = 11;
+  int64  created_at_ms   = 12;
+  int64  dispatched_at_ms = 13;
+  int64  started_at_ms   = 14;
+  int64  completed_at_ms = 15;
 }
 
 message Worker {
@@ -63,6 +67,7 @@ message JobResultRequest {
   int32  lease_version = 3;
   bool   success       = 4;
   string error_message = 5;
+  int64  started_at_ms = 6;
 }
 
 message JobResultResponse {
@@ -145,6 +150,20 @@ message CancelJobClientRequest {
 message CancelJobClientResponse {
   bool   success = 1;
   string message = 2;
+}
+
+message ReplayJobRequest {
+  string job_id     = 1; // required unless replay_all is true
+  string tenant_id  = 2;
+  bool   replay_all = 3; // replay all DEAD_LETTER jobs for tenant_id (up to limit)
+  int32  limit      = 4; // max jobs to replay when replay_all is true (default 100)
+}
+
+message ReplayJobResponse {
+  bool            success          = 1;
+  repeated string replayed_job_ids = 2;
+  int32           count            = 3;
+  string          message          = 4;
 }
 
 message ListJobsRequest {
@@ -282,6 +301,7 @@ service SchedulerService {
   rpc GetJob(GetJobRequest)            returns (GetJobResponse);
   rpc CancelJob(CancelJobClientRequest) returns (CancelJobClientResponse);
   rpc ListJobs(ListJobsRequest)        returns (ListJobsResponse);
+  rpc ReplayJob(ReplayJobRequest)      returns (ReplayJobResponse);
 
   // Schedule calls (recurring jobs)
   rpc CreateSchedule(CreateScheduleRequest)   returns (CreateScheduleResponse);
