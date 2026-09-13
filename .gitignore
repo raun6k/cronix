@@ -28,6 +28,8 @@ secrets.yaml
 docker-compose.override.yml
 docker-compose.*.yml
 !docker-compose.yml
+!docker-compose.bench.yml
+!docker-compose.chaos.yml
 
 # IDE
 .vscode/settings.json

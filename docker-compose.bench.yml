@@ -1,0 +1,30 @@
+# Benchmark override: tunes dispatch, leader poll, quotas, and worker concurrency
+# while keeping docker-compose.yml at conservative production defaults.
+services:
+  scheduler:
+    environment:
+      DISPATCH_INTERVAL: "50ms"
+      LEADER_POLL_INTERVAL: "1s"
+      RATE_LIMIT_RPS: "500"
+      RATE_LIMIT_BURST: "1000"
+      DEFAULT_TENANT_QUOTA: "5000"
+
+  scheduler-standby:
+    environment:
+      DISPATCH_INTERVAL: "50ms"
+      LEADER_POLL_INTERVAL: "1s"
+      RATE_LIMIT_RPS: "500"
+      RATE_LIMIT_BURST: "1000"
+      DEFAULT_TENANT_QUOTA: "5000"
+
+  worker-1:
+    environment:
+      WORKER_MAX_JOBS: "50"
+
+  worker-2:
+    environment:
+      WORKER_MAX_JOBS: "50"
+
+  worker-3:
+    environment:
+      WORKER_MAX_JOBS: "50"
