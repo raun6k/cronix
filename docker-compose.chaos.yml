@@ -1,0 +1,50 @@
+# Chaos testing override: deterministic non-restarting crashes + shortened leases/heartbeats
+# so leader failover, worker death reclamation, and zombie fencing complete in ~60s.
+services:
+  scheduler:
+    restart: "no"
+    environment:
+      DISPATCH_INTERVAL: "100ms"
+      LEADER_POLL_INTERVAL: "1s"
+      LEASE_DURATION: "8s"
+      LEASE_RENEW_AT: "3s"
+      HEARTBEAT_INTERVAL: "2s"
+      HEARTBEAT_TIMEOUT: "6s"
+      RATE_LIMIT_RPS: "200"
+      RATE_LIMIT_BURST: "400"
+
+  scheduler-standby:
+    restart: "no"
+    environment:
+      DISPATCH_INTERVAL: "100ms"
+      LEADER_POLL_INTERVAL: "1s"
+      LEASE_DURATION: "8s"
+      LEASE_RENEW_AT: "3s"
+      HEARTBEAT_INTERVAL: "2s"
+      HEARTBEAT_TIMEOUT: "6s"
+      RATE_LIMIT_RPS: "200"
+      RATE_LIMIT_BURST: "400"
+
+  worker-1:
+    restart: "no"
+    environment:
+      HEARTBEAT_INTERVAL: "2s"
+      LEASE_DURATION: "8s"
+      LEASE_RENEW_AT: "3s"
+      WORKER_MAX_JOBS: "10"
+
+  worker-2:
+    restart: "no"
+    environment:
+      HEARTBEAT_INTERVAL: "2s"
+      LEASE_DURATION: "8s"
+      LEASE_RENEW_AT: "3s"
+      WORKER_MAX_JOBS: "10"
+
+  worker-3:
+    restart: "no"
+    environment:
+      HEARTBEAT_INTERVAL: "2s"
+      LEASE_DURATION: "8s"
+      LEASE_RENEW_AT: "3s"
+      WORKER_MAX_JOBS: "20"
