@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-label="Cronix — Fault-tolerant, multi-tenant distributed job scheduler in Go">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#05070A"/>
+      <stop offset="55%" stop-color="#0A0E14"/>
+      <stop offset="100%" stop-color="#0B1526"/>
+    </linearGradient>
+    <linearGradient id="accentBlue" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#11161F" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#090C11" stop-opacity="0.98"/>
+    </linearGradient>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1" fill="#334155" fill-opacity="0.3"/>
+    </pattern>
+  </defs>
+
+  <!-- Outer Frame -->
+  <rect x="0" y="0" width="1200" height="360" rx="18" fill="url(#bg)"/>
+  <rect x="0" y="0" width="1200" height="360" rx="18" fill="url(#grid)"/>
+  <rect x="1" y="1" width="1198" height="358" rx="17" fill="none" stroke="#1E2530" stroke-width="2"/>
+
+  <!-- Top Accent Line -->
+  <rect x="36" y="0" width="260" height="3" rx="1.5" fill="url(#accentBlue)"/>
+
+  <!-- Left Column: Brand Mark + Title + Value Prop -->
+  <g transform="translate(52, 54)">
+    <!-- Geometric Scheduler Mark -->
+    <rect x="0" y="0" width="54" height="54" rx="14" fill="#0B1320" stroke="#3B82F6" stroke-opacity="0.6" stroke-width="1.5"/>
+    <circle cx="27" cy="27" r="15" fill="none" stroke="#3B82F6" stroke-width="2.2" stroke-dasharray="68 18" stroke-linecap="round"/>
+    <circle cx="27" cy="27" r="7" fill="none" stroke="#93C5FD" stroke-width="1.8" stroke-opacity="0.8"/>
+    <line x1="27" y1="27" x2="27" y2="16" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="27" y1="27" x2="36" y2="27" stroke="#60A5FA" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="27" cy="27" r="2.5" fill="#FFFFFF"/>
+
+    <!-- Wordmark -->
+    <text x="72" y="39" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="40" font-weight="800" letter-spacing="-0.8" fill="#FFFFFF">Cronix</text>
+
+    <!-- Subtitle -->
+    <text x="0" y="96" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="19" font-weight="500" fill="#E2E8F0">
+      Fault-tolerant, multi-tenant distributed job scheduler in Go.
+    </text>
+    <text x="0" y="123" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14.5" fill="#94A3B8">
+      PostgreSQL advisory-lock HA · monotonic lease fencing · dead-letter forensics &amp; replay
+    </text>
+
+    <!-- Stack Pills -->
+    <g transform="translate(0, 150)" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="600">
+      <rect x="0" y="0" width="84" height="28" rx="6" fill="#0B192E" stroke="#3B82F6" stroke-opacity="0.5"/>
+      <text x="42" y="18" text-anchor="middle" fill="#93C5FD">Go 1.26</text>
+
+      <rect x="94" y="0" width="124" height="28" rx="6" fill="#0D1D36" stroke="#2563EB" stroke-opacity="0.6"/>
+      <text x="156" y="18" text-anchor="middle" fill="#BFDBFE">PostgreSQL 16</text>
+
+      <rect x="228" y="0" width="126" height="28" rx="6" fill="#11161F" stroke="#334155"/>
+      <text x="291" y="18" text-anchor="middle" fill="#E2E8F0">gRPC + Protobuf</text>
+
+      <rect x="364" y="0" width="136" height="28" rx="6" fill="#11161F" stroke="#334155"/>
+      <text x="432" y="18" text-anchor="middle" fill="#CBD5E1">Advisory-Lock HA</text>
+    </g>
+
+    <!-- Proof Strip -->
+    <g transform="translate(0, 206)">
+      <rect x="0" y="0" width="540" height="52" rx="10" fill="#080B10" stroke="#1E2530" stroke-width="1.2"/>
+      <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">
+        <text x="20" y="22" font-size="15" font-weight="700" fill="#60A5FA">0.37s</text>
+        <text x="20" y="39" font-size="11" fill="#64748B">leader failover</text>
+
+        <line x1="146" y1="12" x2="146" y2="40" stroke="#1E2530" stroke-width="1"/>
+        <text x="166" y="22" font-size="15" font-weight="700" fill="#FFFFFF">3,573/s</text>
+        <text x="166" y="39" font-size="11" fill="#64748B">submit throughput</text>
+
+        <line x1="312" y1="12" x2="312" y2="40" stroke="#1E2530" stroke-width="1"/>
+        <text x="332" y="22" font-size="15" font-weight="700" fill="#93C5FD">100%</text>
+        <text x="332" y="39" font-size="11" fill="#64748B">chaos completion</text>
+
+        <line x1="452" y1="12" x2="452" y2="40" stroke="#1E2530" stroke-width="1"/>
+        <text x="470" y="22" font-size="15" font-weight="700" fill="#FFFFFF">0</text>
+        <text x="470" y="39" font-size="11" fill="#64748B">duplicates</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Right Column: Compact Control-Plane Topology Card -->
+  <g transform="translate(652, 42)">
+    <rect x="0" y="0" width="496" height="276" rx="14" fill="url(#cardBg)" stroke="#1E2530" stroke-width="1.5"/>
+    <!-- Card Header -->
+    <text x="20" y="28" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.2" fill="#64748B">CONTROL PLANE TOPOLOGY</text>
+    <circle cx="468" cy="24" r="4.5" fill="#3B82F6"/>
+    <text x="456" y="28" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" fill="#93C5FD">HA READY</text>
+    <line x1="0" y1="42" x2="496" y2="42" stroke="#1E2530" stroke-width="1"/>
+
+    <!-- Scheduler Leader & Standby -->
+    <g transform="translate(20, 58)">
+      <rect x="0" y="0" width="214" height="62" rx="9" fill="#0B192E" stroke="#3B82F6" stroke-opacity="0.7" stroke-width="1.3"/>
+      <circle cx="18" cy="22" r="4" fill="#60A5FA"/>
+      <text x="30" y="26" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">Scheduler (Leader)</text>
+      <text x="18" y="46" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#94A3B8">Dispatcher · Reconciler · Cron</text>
+
+      <rect x="242" y="0" width="214" height="62" rx="9" fill="#11161F" stroke="#2D3748" stroke-width="1.2"/>
+      <circle cx="260" cy="22" r="4" fill="#64748B"/>
+      <text x="272" y="26" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#CBD5E1">Scheduler (Standby)</text>
+      <text x="260" y="46" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#64748B">Stateless RPCs · Lock Standby</text>
+    </g>
+
+    <!-- Connector Lines to PG16 -->
+    <line x1="127" y1="120" x2="127" y2="148" stroke="#3B82F6" stroke-width="1.5"/>
+    <line x1="369" y1="120" x2="369" y2="148" stroke="#475569" stroke-width="1.3" stroke-dasharray="4 3"/>
+
+    <!-- PostgreSQL 16 Bar -->
+    <g transform="translate(20, 148)">
+      <rect x="0" y="0" width="456" height="46" rx="9" fill="#0D1D36" stroke="#2563EB" stroke-opacity="0.75" stroke-width="1.3"/>
+      <text x="16" y="21" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">PostgreSQL 16</text>
+      <text x="16" y="37" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#93C5FD">Advisory Lock · SKIP LOCKED · lease_version CAS · DLQ Autopsy</text>
+    </g>
+
+    <!-- Connector Lines to Workers -->
+    <line x1="94" y1="194" x2="94" y2="216" stroke="#60A5FA" stroke-width="1.4"/>
+    <line x1="248" y1="194" x2="248" y2="216" stroke="#60A5FA" stroke-width="1.4"/>
+    <line x1="402" y1="194" x2="402" y2="216" stroke="#60A5FA" stroke-width="1.4"/>
+
+    <!-- Worker Pool -->
+    <g transform="translate(20, 216)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">
+      <rect x="0" y="0" width="142" height="40" rx="8" fill="#11161F" stroke="#2D3748" stroke-width="1.2"/>
+      <circle cx="16" cy="20" r="3.5" fill="#60A5FA"/>
+      <text x="28" y="24" fill="#F8FAFC" font-weight="600">worker-1</text>
+
+      <rect x="157" y="0" width="142" height="40" rx="8" fill="#11161F" stroke="#2D3748" stroke-width="1.2"/>
+      <circle cx="173" cy="20" r="3.5" fill="#60A5FA"/>
+      <text x="185" y="24" fill="#F8FAFC" font-weight="600">worker-2</text>
+
+      <rect x="314" y="0" width="142" height="40" rx="8" fill="#11161F" stroke="#2D3748" stroke-width="1.2"/>
+      <circle cx="330" cy="20" r="3.5" fill="#60A5FA"/>
+      <text x="342" y="24" fill="#F8FAFC" font-weight="600">worker-3</text>
+    </g>
+  </g>
+</svg>

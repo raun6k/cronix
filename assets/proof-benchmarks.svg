@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 310" width="1200" height="310" role="img" aria-label="Cronix Benchmark and Chaos Test Proof">
+  <defs>
+    <linearGradient id="proofBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#05070A"/>
+      <stop offset="100%" stop-color="#0A0F18"/>
+    </linearGradient>
+    <linearGradient id="barBluePrimary" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#60A5FA"/>
+    </linearGradient>
+    <linearGradient id="barBlueSoft" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#3B82F6"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Canvas -->
+  <rect x="0" y="0" width="1200" height="310" rx="16" fill="url(#proofBg)"/>
+  <rect x="1" y="1" width="1198" height="308" rx="15" fill="none" stroke="#1E2530" stroke-width="2"/>
+
+  <!-- Left Card: Load & Failover Benchmark -->
+  <g transform="translate(28, 24)">
+    <rect x="0" y="0" width="560" height="262" rx="12" fill="#0E131B" stroke="#1E2530" stroke-width="1.4"/>
+    <text x="22" y="30" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" letter-spacing="1" fill="#60A5FA">LOAD &amp; FAILOVER · make bench</text>
+    <text x="538" y="30" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#64748B">1,000 jobs · 10 tenants · 150 slots</text>
+    <line x1="22" y1="44" x2="538" y2="44" stroke="#1E2530"/>
+
+    <!-- Big KPI Row -->
+    <g transform="translate(22, 62)">
+      <text x="0" y="24" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="26" font-weight="800" fill="#FFFFFF">1,000 / 1,000</text>
+      <text x="0" y="44" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" fill="#94A3B8">completed in 2.75s · 0 errors</text>
+
+      <rect x="332" y="-4" width="184" height="54" rx="9" fill="#0B192E" stroke="#3B82F6" stroke-opacity="0.55"/>
+      <text x="348" y="20" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="19" font-weight="800" fill="#60A5FA">0.37s</text>
+      <text x="418" y="20" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#93C5FD">election</text>
+      <text x="348" y="39" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#CBD5E1">0.42s first-job recovery</text>
+    </g>
+
+    <!-- Throughput Bars -->
+    <g transform="translate(22, 134)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">
+      <text x="0" y="12" fill="#CBD5E1">Submission</text>
+      <text x="516" y="12" text-anchor="end" fill="#FFFFFF" font-weight="700">3,573.8 jobs/s</text>
+      <rect x="0" y="20" width="516" height="8" rx="4" fill="#1E2530"/>
+      <rect x="0" y="20" width="516" height="8" rx="4" fill="url(#barBluePrimary)"/>
+
+      <text x="0" y="50" fill="#CBD5E1">Dispatch</text>
+      <text x="516" y="50" text-anchor="end" fill="#93C5FD" font-weight="700">388.2 jobs/s</text>
+      <rect x="0" y="58" width="516" height="8" rx="4" fill="#1E2530"/>
+      <rect x="0" y="58" width="142" height="8" rx="4" fill="url(#barBlueSoft)"/>
+
+      <text x="0" y="88" fill="#CBD5E1">Completion</text>
+      <text x="516" y="88" text-anchor="end" fill="#93C5FD" font-weight="700">363.3 jobs/s</text>
+      <rect x="0" y="96" width="516" height="8" rx="4" fill="#1E2530"/>
+      <rect x="0" y="96" width="132" height="8" rx="4" fill="url(#barBlueSoft)"/>
+    </g>
+  </g>
+
+  <!-- Right Card: Chaos & Fault Injection -->
+  <g transform="translate(612, 24)">
+    <rect x="0" y="0" width="560" height="262" rx="12" fill="#0E131B" stroke="#1E2530" stroke-width="1.4"/>
+    <text x="22" y="30" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" letter-spacing="1" fill="#93C5FD">CHAOS &amp; FAULT INJECTION · make chaos</text>
+    <text x="538" y="30" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#64748B">3 live faults · 60 jobs</text>
+    <line x1="22" y1="44" x2="538" y2="44" stroke="#1E2530"/>
+
+    <!-- Injected Faults Pills -->
+    <g transform="translate(22, 58)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">
+      <rect x="0" y="0" width="154" height="26" rx="6" fill="#141A24" stroke="#334155"/>
+      <text x="77" y="17" text-anchor="middle" fill="#CBD5E1">1. Leader kill</text>
+
+      <rect x="166" y="0" width="164" height="26" rx="6" fill="#141A24" stroke="#334155"/>
+      <text x="248" y="17" text-anchor="middle" fill="#CBD5E1">2. worker-1 kill</text>
+
+      <rect x="342" y="0" width="174" height="26" rx="6" fill="#141A24" stroke="#334155"/>
+      <text x="429" y="17" text-anchor="middle" fill="#CBD5E1">3. worker-2 pause &gt;8s</text>
+    </g>
+
+    <!-- Assertion Rows -->
+    <g transform="translate(22, 102)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">
+      <!-- Row 1 -->
+      <text x="0" y="16" fill="#CBD5E1">Eventual Completion</text>
+      <text x="436" y="16" text-anchor="end" fill="#FFFFFF" font-weight="700">60 / 60 (100%)</text>
+      <rect x="454" y="2" width="62" height="20" rx="4" fill="#0B192E" stroke="#2563EB" stroke-opacity="0.6"/>
+      <text x="485" y="16" text-anchor="middle" font-size="10.5" font-weight="700" fill="#93C5FD">PASS</text>
+
+      <!-- Row 2 -->
+      <text x="0" y="46" fill="#CBD5E1">Duplicate Completions</text>
+      <text x="436" y="46" text-anchor="end" fill="#FFFFFF" font-weight="700">0</text>
+      <rect x="454" y="32" width="62" height="20" rx="4" fill="#0B192E" stroke="#2563EB" stroke-opacity="0.6"/>
+      <text x="485" y="46" text-anchor="middle" font-size="10.5" font-weight="700" fill="#93C5FD">PASS</text>
+
+      <!-- Row 3 -->
+      <text x="0" y="76" fill="#CBD5E1">Stuck / Failed / DLQ Jobs</text>
+      <text x="436" y="76" text-anchor="end" fill="#FFFFFF" font-weight="700">0</text>
+      <rect x="454" y="62" width="62" height="20" rx="4" fill="#0B192E" stroke="#2563EB" stroke-opacity="0.6"/>
+      <text x="485" y="76" text-anchor="middle" font-size="10.5" font-weight="700" fill="#93C5FD">PASS</text>
+
+      <!-- Row 4 -->
+      <text x="0" y="106" fill="#CBD5E1">Reclaimed Jobs (lease_version ≥ 2)</text>
+      <text x="436" y="106" text-anchor="end" fill="#FFFFFF" font-weight="700">20</text>
+      <rect x="454" y="92" width="62" height="20" rx="4" fill="#0B192E" stroke="#2563EB" stroke-opacity="0.6"/>
+      <text x="485" y="106" text-anchor="middle" font-size="10.5" font-weight="700" fill="#93C5FD">PASS</text>
+
+      <!-- Row 5 -->
+      <text x="0" y="136" fill="#CBD5E1">Leader Failover Time</text>
+      <text x="436" y="136" text-anchor="end" fill="#FFFFFF" font-weight="700">0.65s (&lt; 10s)</text>
+      <rect x="454" y="122" width="62" height="20" rx="4" fill="#0B192E" stroke="#2563EB" stroke-opacity="0.6"/>
+      <text x="485" y="136" text-anchor="middle" font-size="10.5" font-weight="700" fill="#93C5FD">PASS</text>
+    </g>
+  </g>
+</svg>
