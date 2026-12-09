@@ -311,7 +311,7 @@ func (s *JobStore) ReclaimExpiredJobs(ctx context.Context) (int, error) {
 		if err := rows.Scan(&jobID); err != nil {
 			continue
 		}
-		s.recordTransition(ctx, jobID, models.JobStatusRunning, models.JobStatusPending, "", "lease expired — reclaimed")
+		_ = s.recordTransition(ctx, jobID, models.JobStatusRunning, models.JobStatusPending, "", "lease expired — reclaimed")
 		count++
 	}
 

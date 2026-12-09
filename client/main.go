@@ -193,7 +193,7 @@ func pickHealthyAddr(raw string) string {
 	for _, addr := range addrs {
 		conn, err := net.DialTimeout("tcp", addr, 1500*time.Millisecond)
 		if err == nil {
-			conn.Close()
+			_ = conn.Close()
 			return addr
 		}
 	}
@@ -213,9 +213,9 @@ func cmdSubmit(ctx context.Context, client pb.SchedulerServiceClient, args []str
 	tenant := parseFlag(args, "--tenant", "default")
 
 	var maxRetries int32
-	fmt.Sscanf(retries, "%d", &maxRetries)
+	_, _ = fmt.Sscanf(retries, "%d", &maxRetries)
 	var timeoutMs int64
-	fmt.Sscanf(timeout, "%d", &timeoutMs)
+	_, _ = fmt.Sscanf(timeout, "%d", &timeoutMs)
 
 	resp, err := client.SubmitJob(ctx, &pb.SubmitJobRequest{
 		RequestId:    uuid.New().String(),
@@ -327,7 +327,7 @@ func cmdReplay(ctx context.Context, client pb.SchedulerServiceClient, args []str
 	limitStr := parseFlag(args, "--limit", "100")
 
 	var limit int32
-	fmt.Sscanf(limitStr, "%d", &limit)
+	_, _ = fmt.Sscanf(limitStr, "%d", &limit)
 
 	if !replayAll && jobID == "" {
 		fmt.Fprintln(os.Stderr, "Error: provide --job-id <uuid> or --all")
@@ -519,7 +519,7 @@ func cmdAutopsyList(ctx context.Context, client pb.SchedulerServiceClient, args 
 	tenant := parseFlag(args, "--tenant", "default")
 	limitStr := parseFlag(args, "--limit", "20")
 	var limit int32
-	fmt.Sscanf(limitStr, "%d", &limit)
+	_, _ = fmt.Sscanf(limitStr, "%d", &limit)
 	if limit <= 0 {
 		limit = 20
 	}
