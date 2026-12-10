@@ -103,17 +103,6 @@ Submits 60 jobs (40 × 4s sleep + 20 shell) and injects three live faults mid-fl
 
 ---
 
-## Documentation
-
-| Document | Contents |
-| :--- | :--- |
-| [docs/architecture.md](docs/architecture.md) | System topology, job lifecycle state machine, and deep-dive **Architectural Decision Records (ADRs)**: Leader Election vs. `SKIP LOCKED`, Delivery Semantics & Partition Idempotency, and Split-Brain Handling. |
-| [docs/api.md](docs/api.md) | gRPC service reference (`SchedulerService`, `WorkerService`, `ReplayJob`), job payload schemas, and CLI commands. |
-| [docs/setup.md](docs/setup.md) | Environment variable reference, native execution, local TLS setup, Prometheus metrics, and testing guide. |
-| [docs/decisions.md](docs/decisions.md) | Append-only log of technical and security design decisions. |
-
----
-
 ## Testing & CI
 
 ```bash
