@@ -1,54 +1,38 @@
-# Cronix
+<p align="center">
+  <img src="assets/cronix-banner.jpg" alt="Cronix" width="100%" />
+</p>
 
-[![CI](https://github.com/raun6k/cronix/actions/workflows/ci.yml/badge.svg)](https://github.com/raun6k/cronix/actions/workflows/ci.yml)
-![Go Version](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
-![gRPC](https://img.shields.io/badge/gRPC-Protobuf-244C5A)
+<p align="center">
+  <strong>Fault-tolerant, multi-tenant distributed job scheduler written in Go.</strong>
+</p>
 
-A fault-tolerant, multi-tenant distributed job scheduler written in Go. Cronix accepts jobs over gRPC, persists state in PostgreSQL, and dispatches work to a pool of workers using monotonic lease fencing, advisory-lock leader election, exponential retry backoff, dead-letter forensics with replay, and defense-in-depth security controls.
+<p align="center">
+  <a href="https://github.com/raun6k/cronix/actions/workflows/ci.yml"><img src="https://github.com/raun6k/cronix/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <img src="https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white" alt="Go 1.26" />
+  <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 16" />
+  <img src="https://img.shields.io/badge/gRPC-Protobuf-244C5A" alt="gRPC Protobuf" />
+</p>
 
----
-
-## Architecture
-
-```mermaid
-flowchart TB
-    Client["CLI / gRPC Client\n(Multi-Scheduler Failover)"]
-
-    subgraph ControlPlane["Scheduler Cluster (HA)"]
-        Leader["Scheduler (Leader)\n• Stateless gRPC RPCs\n• Event-driven Dispatcher\n• Reconciler & Heartbeat Monitor\n• Cron Evaluator"]
-        Standby["Scheduler (Standby)\n• Stateless gRPC RPCs\n• Competes for Advisory Lock"]
-    end
-
-    DB[("PostgreSQL 16\njobs • workers • leases\njob_transitions • schedules\ntenant_quotas • autopsy_reports")]
-
-    subgraph DataPlane["Worker Pool (Multi-Scheduler Failover)"]
-        W1["Worker 1"]
-        W2["Worker 2"]
-        W3["Worker 3"]
-    end
-
-    Obs["Prometheus & Grafana\n(/metrics, /health, /ready)"]
-
-    Client -->|"gRPC (API_TOKEN)"| Leader
-    Client -->|"gRPC (API_TOKEN)"| Standby
-    Leader <-->|"Advisory Lock\n+ SKIP LOCKED SQL"| DB
-    Standby <-->|"Advisory Lock\n+ SQL State"| DB
-    Leader -->|"DispatchJob / CancelJob\n(WORKER_TOKEN)"| W1
-    Leader -->|"DispatchJob / CancelJob\n(WORKER_TOKEN)"| W2
-    Leader -->|"DispatchJob / CancelJob\n(WORKER_TOKEN)"| W3
-    W1 -.->|"Register, Heartbeat,\nRenewLease, ReportResult"| Leader
-    W2 -.->|"Failover RPCs"| Standby
-    W3 -.->|"Failover RPCs"| Leader
-    Obs -->|"Scrape :9090"| Leader
-    Obs -->|"Scrape :9092"| Standby
-```
+<p align="center">
+  <a href="#quick-start">Quick Start</a> •
+  <a href="#benchmarks--chaos-results">Benchmarks &amp; Chaos</a> •
+  <a href="#key-capabilities">Capabilities</a> •
+  <a href="#testing--ci">Testing &amp; CI</a>
+</p>
 
 ---
 
-## 3-Command Quick Start
+Cronix accepts jobs over gRPC, persists state in PostgreSQL 16, and dispatches work to a pool of workers with advisory-lock leader election, monotonic `lease_version` fencing, exponential retry backoff, dead-letter forensics with replay, and defense-in-depth security controls.
 
-Requires Docker & Docker Compose and Go 1.26+. No manual `.env` editing needed.
+| Jobs Completed (`make bench`) | Submit Throughput | Leader Failover | Chaos Duplicates (`make chaos`) |
+| :---: | :---: | :---: | :---: |
+| **1,000 / 1,000** *(2.75s)* | **3,573.8 jobs/sec** | **0.37s** election | **0** *(60 / 60 completed)* |
+
+---
+
+## Quick Start
+
+> Requires **Docker & Docker Compose** and **Go 1.26+**. No manual `.env` editing needed.
 
 ```bash
 make up     # Auto-generates .env, builds & starts HA stack (2 schedulers, 3 workers, PG16, Prom/Grafana)
@@ -56,13 +40,13 @@ make demo   # Runs mixed jobs, inspects dead-letter autopsy, replays DLQ job, an
 make chaos  # Kills active leader + mid-flight worker + pauses zombie worker; asserts 0 duplicates & 100% completion
 ```
 
-Run `make help` for all targets (`make bench`, `make test`, `make test-integration`, `make lint`, `make down`).
+Run `make help` for all targets (`make bench`, `make test`, `make test-integration`, `make lint`, `make down`, `make clean`).
 
 ---
 
-## Benchmarks & Chaos Test Results
+## Benchmarks & Chaos Results
 
-Reproducible on any local Docker host via `make bench` and `make chaos` (measured on Apple Silicon macOS / Docker Desktop: 2 schedulers, 3 workers, PostgreSQL 16).
+Reproducible on any local Docker host via `make bench` and `make chaos` *(measured on Apple Silicon macOS / Docker Desktop: 2 schedulers, 3 workers, PostgreSQL 16)*.
 
 ### Load & Failover Benchmark (`make bench JOBS=1000 CONCURRENCY=50`)
 
@@ -83,23 +67,25 @@ Reproducible on any local Docker host via `make bench` and `make chaos` (measure
 Submits 60 jobs (40 × 4s sleep + 20 shell) and injects three live faults mid-flight: **(1)** `docker kill` on active leader, **(2)** `docker kill` on `worker-1` with 10 in-flight jobs, **(3)** `docker pause` on `worker-2` past lease expiry (`8s`) followed by unpause to verify zombie fencing:
 
 | Assertion | Expected | Actual | Status |
-| :--- | :--- | :--- | :--- |
-| **Eventual Completion** | 60 / 60 (100%) | **60 / 60 (100%)** | PASS |
-| **Stuck / Failed / DLQ Jobs** | 0 | **0** | PASS |
-| **Duplicate Completions** (`job_transitions`) | 0 | **0** | PASS |
-| **Reclaimed Jobs** (`lease_version >= 2`) | ≥ 1 | **20** | PASS |
-| **Leader Failover Time** | < 10.00s | **0.65s** | PASS |
+| :--- | :---: | :---: | :---: |
+| **Eventual Completion** | 60 / 60 (100%) | **60 / 60 (100%)** | `PASS` |
+| **Stuck / Failed / DLQ Jobs** | 0 | **0** | `PASS` |
+| **Duplicate Completions** (`job_transitions`) | 0 | **0** | `PASS` |
+| **Reclaimed Jobs** (`lease_version >= 2`) | ≥ 1 | **20** | `PASS` |
+| **Leader Failover Time** | < 10.00s | **0.65s** | `PASS` |
 
 ---
 
 ## Key Capabilities
 
-- **High Availability & Multi-Scheduler Failover** — PostgreSQL session-scoped advisory locks elect a single active coordinator while all scheduler nodes serve stateless gRPC RPCs; workers and clients automatically fail over across `SCHEDULER_ADDRS`.
-- **Lease-Version Fencing** — Monotonic `lease_version` CAS on `RenewLease` and `ReportResult` rejects late results from crashed or partitioned zombie workers.
-- **Dead-Letter Forensics & Replay** — Exhausted jobs generate secret-scrubbed JSONB autopsy reports (reconstructed timeline + probable-cause classification) and can be re-enqueued cleanly via `ReplayJob` (`./bin/client replay --job-id <id>` or `--all`).
-- **Recurring Cron Schedules** — Standard 5-field cron evaluation with deterministic idempotency keys (`schedule:<id>:<unix_ts>`) and configurable missed-run policies (`SKIP`, `RUN_ONCE`, `RUN_ALL`).
-- **Security Hardening** — Dual constant-time Bearer tokens (`API_TOKEN` vs `WORKER_TOKEN`), body-derived per-tenant token-bucket rate limiting, strict binary allowlist (no shell interpreter), dial-time SSRF IP validation, optional gRPC TLS, and secret scrubbing.
-- **Observability** — Prometheus metrics (`/metrics`, including `scheduler_scheduling_drift_seconds`, `scheduler_job_duration_seconds`, and `scheduler_jobs_replayed_total`), `/health` + `/ready` probes, and a pre-provisioned Grafana dashboard.
+| Capability | Details |
+| :--- | :--- |
+| **High Availability & Failover** | PostgreSQL session-scoped advisory locks elect a single active coordinator while all scheduler nodes serve stateless gRPC RPCs; workers and clients automatically fail over across `SCHEDULER_ADDRS`. |
+| **Lease-Version Fencing** | Monotonic `lease_version` CAS on `RenewLease` and `ReportResult` rejects late results from crashed or partitioned zombie workers. |
+| **Dead-Letter Forensics & Replay** | Exhausted jobs generate secret-scrubbed JSONB autopsy reports (reconstructed timeline + probable-cause classification) and re-enqueue cleanly via `ReplayJob` (`./bin/client replay --job-id <id>` or `--all`). |
+| **Recurring Cron Schedules** | Standard 5-field cron evaluation with deterministic idempotency keys (`schedule:<id>:<unix_ts>`) and configurable missed-run policies (`SKIP`, `RUN_ONCE`, `RUN_ALL`). |
+| **Security Hardening** | Dual constant-time Bearer tokens (`API_TOKEN` vs `WORKER_TOKEN`), body-derived per-tenant token-bucket rate limiting, strict binary allowlist (no shell interpreter), dial-time SSRF IP validation, optional gRPC TLS, and secret scrubbing. |
+| **Observability** | Prometheus `/metrics` (`scheduler_scheduling_drift_seconds`, `scheduler_job_duration_seconds`, `scheduler_jobs_replayed_total`), `/health` + `/ready` probes, and a pre-provisioned Grafana dashboard. |
 
 ---
 
