@@ -14,6 +14,7 @@
   <a href="#architecture">Architecture</a> •
   <a href="#benchmarks--chaos-proof">Benchmarks &amp; Chaos</a> •
   <a href="#key-capabilities">Capabilities</a> •
+  <a href="#documentation">Docs</a>
 </p>
 
 ---
@@ -99,6 +100,17 @@ Submits 60 jobs (40 × 4s sleep + 20 shell) and injects three live faults mid-fl
 | **Recurring Cron Schedules** | Standard 5-field cron evaluation with deterministic idempotency keys (`schedule:<id>:<unix_ts>`) and configurable missed-run policies (`SKIP`, `RUN_ONCE`, `RUN_ALL`). |
 | **Security Hardening** | Dual constant-time Bearer tokens (`API_TOKEN` vs `WORKER_TOKEN`), body-derived per-tenant token-bucket rate limiting, strict binary allowlist (no shell interpreter), dial-time SSRF IP validation, optional gRPC TLS, and secret scrubbing. |
 | **Observability** | Prometheus `/metrics` (`scheduler_scheduling_drift_seconds`, `scheduler_job_duration_seconds`, `scheduler_jobs_replayed_total`), `/health` + `/ready` probes, and a pre-provisioned Grafana dashboard. |
+
+---
+
+## Documentation
+
+| Document | Contents |
+| :--- | :--- |
+| [docs/architecture.md](docs/architecture.md) | System topology, job lifecycle state machine, and **ADRs**: Leader Election vs. `SKIP LOCKED`, Delivery Semantics & Partition Idempotency, and Split-Brain Handling. |
+| [docs/api.md](docs/api.md) | gRPC service reference (`SchedulerService`, `WorkerService`, `ReplayJob`), job payload schemas, and CLI commands. |
+| [docs/setup.md](docs/setup.md) | Environment variable reference, native execution, local TLS setup, Prometheus metrics, and testing guide. |
+| [docs/decisions.md](docs/decisions.md) | Append-only log of technical and security design decisions. |
 
 ---
 
