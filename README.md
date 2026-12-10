@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/cronix-banner.jpg" alt="Cronix" width="100%" />
+  <img src="assets/cronix-banner.png" alt="Cronix" width="100%" />
 </p>
 
 <p align="center">
